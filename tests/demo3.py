@@ -168,6 +168,14 @@ def main():
         catalogue = page(users[0],bases[0],"/resources.php?category=Projectors&q=Fixture")
         check("catalogue receives homepage query and category",
               'value="Fixture"' in catalogue and 'value="Projectors" selected' in catalogue and 'id="statusSelect"' in catalogue)
+        filtered = page(users[0],bases[0],"/resources.php?category=Projectors&q=A%26B&status=maintenance")
+        check("shared catalogue URL restores encoded search, category and status",
+              'value="A&amp;B"' in filtered and 'value="Projectors" selected' in filtered
+              and 'value="maintenance" selected' in filtered)
+        invalid = page(users[0],bases[0],"/resources.php?status%5B%5D=bad&category=unknown")
+        check("invalid status and category fall back to unfiltered controls",
+              'value="available" selected' not in invalid and 'value="maintenance" selected' not in invalid
+              and 'value="Projectors" selected' not in invalid)
         def status_code(opener, base, path):
             try:
                 with opener.open(base + path, timeout=15) as response:
