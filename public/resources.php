@@ -16,26 +16,17 @@ function escapeHtml(string $value): string
 }
 
 try {
-    // Database credentials are loaded from config/ outside the public directory.
-    $pdo = require dirname(__DIR__) . '/config/database.php';
-    if (!$pdo instanceof PDO) {
-        throw new RuntimeException('Database configuration did not return a PDO connection.');
-    }
-
-    $categories = $pdo->query('SELECT name FROM categories ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
-    $resources = $pdo->query(
-        "SELECT r.resource_id AS id, r.name, r.description, r.location, r.status, c.name AS category
-         FROM resources r
-         INNER JOIN categories c ON c.category_id = r.category_id
-         WHERE r.status <> 'inactive'
-         ORDER BY c.name, r.name"
-    )->fetchAll(PDO::FETCH_ASSOC);
+    $pdo = rh_pdo();
+    $categories = (new CategoryRepository($pdo))->findAllNames();
+    $resources = (new ResourceRepository($pdo))->findForCatalogue();
 } catch (Throwable $exception) {
     error_log('ResourceHub catalogue error: ' . $exception->getMessage());
     $databaseError = true;
     http_response_code(503);
 }
 
+$selectedStatus = $_GET['status'] ?? '';
+if (!in_array($selectedStatus, ['available', 'maintenance'], true)) { $selectedStatus = ''; }
 $selectedCategory = $_GET['category'] ?? '';
 if (!is_string($selectedCategory) || !in_array($selectedCategory, $categories, true)) {
     $selectedCategory = '';
@@ -77,7 +68,7 @@ if (!is_string($selectedCategory) || !in_array($selectedCategory, $categories, t
                     </select>
                 </div>
                 <div class="mb-4"><label for="statusSelect" class="form-label fw-semibold">Resource status</label>
-                    <select id="statusSelect" class="form-select"><option value="">All statuses</option><option value="available">Available</option><option value="maintenance">Maintenance</option></select></div>
+                    <select id="statusSelect" class="form-select"><option value="">All statuses</option><option value="available"<?= $selectedStatus === 'available' ? ' selected' : '' ?>>Available</option><option value="maintenance"<?= $selectedStatus === 'maintenance' ? ' selected' : '' ?>>Maintenance</option></select></div>
                 <button type="button" id="resetFilters" class="btn btn-outline-secondary w-100">Reset Filters</button>
                 <div class="alert alert-info small mt-4 mb-0">Catalogue information comes from the ResourceHub database. Reservation availability is checked separately.</div>
             </div>
@@ -93,21 +84,21 @@ if (!is_string($selectedCategory) || !in_array($selectedCategory, $categories, t
                 <div class="row g-4" id="resourceGrid">
                     <?php foreach ($resources as $resource): ?>
                         <div class="col-md-6 col-xl-4 resource-item"
-                             data-name="<?= escapeHtml(strtolower((string)$resource['name'])) ?>"
-                             data-description="<?= escapeHtml(strtolower((string)($resource['description'] ?? ''))) ?>"
-                             data-status="<?= escapeHtml((string)$resource['status']) ?>"
-                             data-category="<?= escapeHtml((string)$resource['category']) ?>">
+                             data-name="<?= escapeHtml(strtolower($resource->getName())) ?>"
+                             data-description="<?= escapeHtml(strtolower($resource->getDescription())) ?>"
+                             data-status="<?= escapeHtml($resource->getStatus()) ?>"
+                             data-category="<?= escapeHtml($resource->getCategoryName()) ?>">
                             <article class="resource-card">
                                 <div class="d-flex align-items-center justify-content-center bg-light border-bottom" style="height:180px" aria-hidden="true">
                                     <i class="bi bi-box-seam text-secondary" style="font-size:4rem"></i>
                                 </div>
                                 <div class="card-content">
-                                    <span class="category-label"><?= escapeHtml((string)$resource['category']) ?></span>
-                                    <h3 class="mt-2"><?= escapeHtml((string)$resource['name']) ?></h3>
-                                    <p><?= escapeHtml((string)($resource['description'] ?? '')) ?></p>
+                                    <span class="category-label"><?= escapeHtml($resource->getCategoryName()) ?></span>
+                                    <h3 class="mt-2"><?= escapeHtml($resource->getName()) ?></h3>
+                                    <p><?= escapeHtml($resource->getDescription()) ?></p>
                                     <div class="d-flex justify-content-between align-items-center gap-2">
-                                        <span class="badge <?= $resource['status'] === 'available' ? 'text-bg-success' : 'text-bg-warning' ?>"><?= escapeHtml(ucfirst((string)$resource['status'])) ?></span>
-                                        <a class="btn btn-primary btn-sm" href="/resource-details.php?id=<?= (int)$resource['id'] ?>">View Details</a>
+                                        <span class="badge <?= $resource->isAvailable() ? 'text-bg-success' : 'text-bg-warning' ?>"><?= escapeHtml($resource->getStatusLabel()) ?></span>
+                                        <a class="btn btn-primary btn-sm" href="/resource-details.php?id=<?= $resource->getId() ?>">View Details</a>
                                     </div>
                                 </div>
                             </article>
@@ -144,15 +135,23 @@ function filterResources() {
     resultCount.textContent = visibleCount + ' of ' + resourceItems.length + ' resources';
     noResults.classList.toggle('d-none', visibleCount > 0);
 }
-searchInput.addEventListener('input', filterResources);
-statusSelect.addEventListener('change', filterResources);
-categorySelect.addEventListener('change', filterResources);
+function applySelection() {
+    const url = new URL(window.location.href);
+    for (const [key, value] of [['q', searchInput.value.trim()], ['category', categorySelect.value], ['status', statusSelect.value]]) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+    }
+    history.replaceState(null, '', url);
+    filterResources();
+}
+searchInput.addEventListener('input', applySelection);
+statusSelect.addEventListener('change', applySelection);
+categorySelect.addEventListener('change', applySelection);
 resetButton.addEventListener('click', function () {
     searchInput.value = '';
     categorySelect.value = '';
     statusSelect.value = '';
-    history.replaceState(null, '', window.location.pathname);
-    filterResources();
+    applySelection();
 });
 filterResources();
 </script>
