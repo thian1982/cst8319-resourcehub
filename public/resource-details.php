@@ -78,21 +78,12 @@ if ($id === null || $id === false) {
     $pageTitle = 'ResourceHub | Resource Not Found';
 } else {
     try {
-        $pdo = require __DIR__ . '/../config/database.php';
-        $statement = $pdo->prepare(
-            'SELECT r.resource_id, r.name, r.description, r.location, r.status, c.name AS category
-             FROM resources AS r
-             LEFT JOIN categories AS c ON c.category_id = r.category_id
-             WHERE r.resource_id = :resource_id
-             LIMIT 1'
-        );
-        $statement->execute(['resource_id' => $id]);
-        $resource = $statement->fetch(PDO::FETCH_ASSOC) ?: null;
+        $resource = (new ResourceRepository(rh_pdo()))->findById($id);
         if ($resource === null) {
             http_response_code(404);
             $pageTitle = 'ResourceHub | Resource Not Found';
         } else {
-            $pageTitle = 'ResourceHub | ' . $resource['name'];
+            $pageTitle = 'ResourceHub | ' . $resource->getName();
         }
     } catch (Throwable $exception) {
         error_log('ResourceHub resource details database error: ' . $exception->getMessage());
@@ -102,13 +93,8 @@ if ($id === null || $id === false) {
     }
 }
 
-$status = $resource['status'] ?? '';
-$statusLabel = match ($status) {
-    'available' => 'Available',
-    'maintenance' => 'Maintenance',
-    'inactive' => 'Inactive',
-    default => 'Unknown',
-};
+$status = $resource ? $resource->getStatus() : '';
+$statusLabel = $resource ? $resource->getStatusLabel() : 'Unknown';
 $statusClass = match ($status) {
     'available' => 'text-bg-success',
     'maintenance' => 'text-bg-warning',
@@ -137,10 +123,10 @@ $statusClass = match ($status) {
 <div class="row g-4 mb-5">
 <div class="col-lg-7"><article class="detail-card">
 <div class="detail-image d-flex justify-content-center align-items-center bg-light border-bottom" role="img" aria-label="Equipment image placeholder"><i class="bi bi-box-seam display-1 text-secondary" aria-hidden="true"></i></div>
-<div class="detail-content"><span class="category-label"><?= escapeHtml($resource['category'] ?? 'Uncategorized') ?></span><h1 class="fw-bold mt-2 mb-3"><?= escapeHtml($resource['name']) ?></h1>
-<p class="text-secondary"><?= nl2br(escapeHtml($resource['description'])) ?></p><hr>
+<div class="detail-content"><span class="category-label"><?= escapeHtml($resource->getCategoryName() ?: 'Uncategorized') ?></span><h1 class="fw-bold mt-2 mb-3"><?= escapeHtml($resource->getName()) ?></h1>
+<p class="text-secondary"><?= nl2br(escapeHtml($resource->getDescription())) ?></p><hr>
 <h2 class="h5 fw-bold">Resource Information</h2>
-<p class="mb-2"><i class="bi bi-geo-alt me-2" aria-hidden="true"></i><strong>Location:</strong> <?= escapeHtml($resource['location'] ?: 'Not specified') ?></p>
+<p class="mb-2"><i class="bi bi-geo-alt me-2" aria-hidden="true"></i><strong>Location:</strong> <?= escapeHtml($resource->getLocation() ?: 'Not specified') ?></p>
 <p class="mb-3"><i class="bi bi-info-circle me-2" aria-hidden="true"></i><strong>Resource status:</strong> <span class="badge <?= $statusClass ?>"><?= escapeHtml($statusLabel) ?></span></p>
 <p class="small text-secondary">Resource status is not a guarantee that a particular reservation period is free.</p>
 <a href="/resources.php" class="btn btn-outline-primary mt-2"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Catalogue</a>
@@ -161,7 +147,7 @@ $statusClass = match ($status) {
 <?php if (!$viewer): ?>
 <div class="alert alert-info">Please <a href="/login.php">log in</a> to reserve this resource.</div>
 <?php endif; ?>
-<form id="reservationForm" method="post" action="/resource-details.php?id=<?= (int) $resource['resource_id'] ?>">
+<form id="reservationForm" method="post" action="/resource-details.php?id=<?= $resource->getId() ?>">
 <input type="hidden" name="csrf_token" value="<?= escapeHtml(rh_csrf()) ?>">
 <div class="mb-3"><label for="startDate" class="form-label fw-semibold">Start Date</label><input type="date" id="startDate" name="start_date" value="<?= escapeHtml($bookingValues['start_date']) ?>" class="form-control" required></div>
 <div class="mb-3"><label for="startTime" class="form-label fw-semibold">Start Time</label><input type="time" id="startTime" name="start_time" value="<?= escapeHtml($bookingValues['start_time']) ?>" class="form-control" required></div>

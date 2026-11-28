@@ -16,21 +16,7 @@ $roleLabel = $user['role'] === 'admin' ? 'Administrator' : 'Regular User';
 $stats = ['total' => 0, 'upcoming' => 0, 'completed' => 0];
 $statsError = false;
 try {
-    $stmt = rh_pdo()->prepare(
-        "SELECT COUNT(*) AS total,
-                COALESCE(SUM(CASE WHEN status = 'active' AND start_datetime > NOW() THEN 1 ELSE 0 END), 0) AS upcoming,
-                COALESCE(SUM(CASE WHEN (status = 'completed' OR (status = 'active' AND end_datetime <= NOW())) THEN 1 ELSE 0 END), 0) AS completed
-         FROM reservations
-         WHERE user_id = :user_id"
-    );
-    $stmt->execute(['user_id' => (int) $user['user_id']]);
-    $result = $stmt->fetch(PDO::FETCH_ASSOC);
-    if ($result === false) {
-        throw new RuntimeException('Reservation summary query returned no row.');
-    }
-    foreach ($stats as $key => $_) {
-        $stats[$key] = (int) $result[$key];
-    }
+    $stats = (new ReservationRepository(rh_pdo()))->countsForUser((int) $user['user_id']);
 } catch (Throwable $e) {
     error_log('ResourceHub profile reservation summary failed: ' . $e->getMessage());
     $statsError = true;
