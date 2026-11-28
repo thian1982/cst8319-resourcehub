@@ -7,10 +7,8 @@ $categories = $resources = [];
 $catalogueError = false;
 try {
     $pdo = rh_pdo();
-    $categories = $pdo->query('SELECT name FROM categories ORDER BY name')->fetchAll();
-    $resources = $pdo->query("SELECT r.resource_id AS id, r.name, r.description, c.name AS category
-        FROM resources r JOIN categories c ON c.category_id = r.category_id
-        WHERE r.status = 'available' ORDER BY r.resource_id LIMIT 4")->fetchAll();
+    $categories = (new CategoryRepository($pdo))->findAllNames();
+    $resources = (new ResourceRepository($pdo))->findFeatured(4);
 } catch (Throwable $e) {
     error_log('ResourceHub homepage catalogue unavailable: ' . $e->getMessage());
     $catalogueError = true;
@@ -95,8 +93,8 @@ function escapeHtml(string $value): string
                     <option value="">All Categories</option>
 
                     <?php foreach ($categories as $category): ?>
-                        <option value="<?= escapeHtml($category['name']) ?>">
-                            <?= escapeHtml($category['name']) ?>
+                        <option value="<?= escapeHtml($category) ?>">
+                            <?= escapeHtml($category) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -122,13 +120,13 @@ function escapeHtml(string $value): string
                 <div class="col-6 col-md-4 col-lg-2">
                     <a
                         class="category-link"
-                        href="/resources.php?category=<?= rawurlencode($category['name']) ?>"
+                        href="/resources.php?category=<?= rawurlencode($category) ?>"
                     >
                         <div class="category-card">
                             <i class="bi bi-grid"
                                aria-hidden="true"></i>
 
-                            <h3><?= escapeHtml($category['name']) ?></h3>
+                            <h3><?= escapeHtml($category) ?></h3>
                         </div>
                     </a>
                 </div>
@@ -151,22 +149,22 @@ function escapeHtml(string $value): string
             <?php foreach ($resources as $resource): ?>
                 <div
                     class="col-sm-6 col-lg-3 resource-item"
-                    data-name="<?= escapeHtml(strtolower($resource['name'])) ?>"
-                    data-category="<?= escapeHtml($resource['category']) ?>"
+                    data-name="<?= escapeHtml(strtolower($resource->getName())) ?>"
+                    data-category="<?= escapeHtml($resource->getCategoryName()) ?>"
                 >
                     <article class="resource-card">
                         <div class="card-content">
-                            <h3><?= escapeHtml($resource['name']) ?></h3>
+                            <h3><?= escapeHtml($resource->getName()) ?></h3>
 
-                            <p><?= escapeHtml($resource['description'] ?? '') ?></p>
+                            <p><?= escapeHtml($resource->getDescription()) ?></p>
 
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="demo-label">
-                                    <?= escapeHtml($resource['category']) ?>
+                                    <?= escapeHtml($resource->getCategoryName()) ?>
                                 </span>
 
                                 <a
-                                    href="/resource-details.php?id=<?= (int) $resource['id'] ?>"
+                                    href="/resource-details.php?id=<?= $resource->getId() ?>"
                                     class="btn btn-primary btn-sm"
                                 >
                                     View Details
