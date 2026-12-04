@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-// Not used by the Demo 3 pages yet. The admin maintenance page moves to it in Part 4.
 class MaintenanceNote
 {
     private int $maintenanceNoteId;
@@ -9,15 +8,20 @@ class MaintenanceNote
     private string $note;
     private DateTimeImmutable $startedAt;
     private ?DateTimeImmutable $endedAt;
+    private string $resourceName;
+    private string $reportedBy;
 
     public function __construct(int $maintenanceNoteId, int $resourceId, string $note,
-                                DateTimeImmutable $startedAt, ?DateTimeImmutable $endedAt = null)
+                                DateTimeImmutable $startedAt, ?DateTimeImmutable $endedAt = null,
+                                string $resourceName = '', string $reportedBy = '')
     {
         $this->maintenanceNoteId = $maintenanceNoteId;
         $this->resourceId = $resourceId;
         $this->note = $note;
         $this->startedAt = $startedAt;
         $this->endedAt = $endedAt;
+        $this->resourceName = $resourceName;
+        $this->reportedBy = $reportedBy;
     }
 
     public static function fromRow(array $row): MaintenanceNote
@@ -27,7 +31,9 @@ class MaintenanceNote
             (int) $row['resource_id'],
             (string) $row['note'],
             new DateTimeImmutable((string) $row['started_at']),
-            empty($row['ended_at']) ? null : new DateTimeImmutable((string) $row['ended_at'])
+            empty($row['ended_at']) ? null : new DateTimeImmutable((string) $row['ended_at']),
+            (string) ($row['resource_name'] ?? ''),
+            (string) ($row['reported_by'] ?? '')
         );
     }
 
@@ -36,6 +42,8 @@ class MaintenanceNote
     public function getNote(): string { return $this->note; }
     public function getStartedAt(): DateTimeImmutable { return $this->startedAt; }
     public function getEndedAt(): ?DateTimeImmutable { return $this->endedAt; }
+    public function getResourceName(): string { return $this->resourceName; }
+    public function getReportedBy(): string { return $this->reportedBy; }
 
     public function isOpen(): bool
     {
