@@ -261,6 +261,10 @@ CREATE TABLE maintenance_notes (
 
                                    KEY idx_maintenance_created_by (
         created_by_user_id
+    ),
+
+                                   KEY idx_maintenance_started (
+        started_at
     )
 )
     ENGINE = InnoDB

@@ -10,9 +10,11 @@ class User
     private string $passwordHash;
     private string $role;
     private string $accountStatus;
+    private ?DateTimeImmutable $createdAt;
 
     public function __construct(int $userId, string $fullName, string $email, string $role,
-                                string $accountStatus, string $passwordHash = '')
+                                string $accountStatus, string $passwordHash = '',
+                                ?DateTimeImmutable $createdAt = null)
     {
         $this->userId = $userId;
         $this->fullName = $fullName;
@@ -20,6 +22,7 @@ class User
         $this->role = $role;
         $this->accountStatus = $accountStatus;
         $this->passwordHash = $passwordHash;
+        $this->createdAt = $createdAt;
     }
 
     public static function fromRow(array $row): User
@@ -30,7 +33,8 @@ class User
             (string) ($row['email'] ?? ''),
             (string) $row['role'],
             (string) $row['account_status'],
-            (string) ($row['password_hash'] ?? '')
+            (string) ($row['password_hash'] ?? ''),
+            empty($row['created_at']) ? null : new DateTimeImmutable((string) $row['created_at'])
         );
     }
 
@@ -38,6 +42,8 @@ class User
     public function getFullName(): string { return $this->fullName; }
     public function getEmail(): string { return $this->email; }
     public function getRole(): string { return $this->role; }
+    public function getAccountStatus(): string { return $this->accountStatus; }
+    public function getCreatedAt(): ?DateTimeImmutable { return $this->createdAt; }
 
     public function isAdmin(): bool
     {

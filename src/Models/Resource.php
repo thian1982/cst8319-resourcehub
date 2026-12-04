@@ -10,9 +10,12 @@ class Resource
     private string $location;
     private string $status;
     private string $categoryName;
+    private int $categoryId;
+    private ?string $imagePath;
 
     public function __construct(int $resourceId, string $name, string $description, string $location,
-                                string $status, string $categoryName = '')
+                                string $status, string $categoryName = '', int $categoryId = 0,
+                                ?string $imagePath = null)
     {
         $this->resourceId = $resourceId;
         $this->name = $name;
@@ -20,6 +23,8 @@ class Resource
         $this->location = $location;
         $this->status = $status;
         $this->categoryName = $categoryName;
+        $this->categoryId = $categoryId;
+        $this->imagePath = $imagePath;
     }
 
     public static function fromRow(array $row): Resource
@@ -30,7 +35,9 @@ class Resource
             (string) ($row['description'] ?? ''),
             (string) ($row['location'] ?? ''),
             (string) ($row['status'] ?? 'available'),
-            (string) ($row['category'] ?? '')
+            (string) ($row['category'] ?? ''),
+            (int) ($row['category_id'] ?? 0),
+            empty($row['image_path']) ? null : (string) $row['image_path']
         );
     }
 
@@ -40,6 +47,8 @@ class Resource
     public function getLocation(): string { return $this->location; }
     public function getStatus(): string { return $this->status; }
     public function getCategoryName(): string { return $this->categoryName; }
+    public function getCategoryId(): int { return $this->categoryId; }
+    public function getImagePath(): ?string { return $this->imagePath; }
 
     // Status only says if the item can be booked at all, not if a time slot is free.
     public function isAvailable(): bool
