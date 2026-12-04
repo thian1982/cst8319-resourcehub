@@ -202,6 +202,100 @@ class ReservationRepository
         ];
     }
 
+    /**
+     * One page of every booking for the admin list, newest first. Search matches the ID, user or resource.
+     * STRAIGHT_JOIN keeps MySQL reading reservations by primary key first (see database/explain-check.sql).
+     * @return Reservation[]
+     */
+    public function findPageForAdmin(string $search, string $status, int $limit, int $offset): array
+    {
+        [$where, $params] = $this->adminFilters($search, $status);
+        $stmt = $this->pdo->prepare(
+            "SELECT r.reservation_id, r.user_id, r.resource_id, r.start_datetime, r.end_datetime, r.status,
+                    u.full_name AS user_name, res.name AS resource_name
+             FROM reservations r
+             STRAIGHT_JOIN users u ON u.user_id = r.user_id
+             STRAIGHT_JOIN resources res ON res.resource_id = r.resource_id
+             $where
+             ORDER BY r.reservation_id DESC
+             LIMIT :lim OFFSET :off"
+        );
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->bindValue('lim', $limit, PDO::PARAM_INT);
+        $stmt->bindValue('off', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return array_map([Reservation::class, 'fromRow'], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public function countForAdmin(string $search, string $status): int
+    {
+        [$where, $params] = $this->adminFilters($search, $status);
+        $joins = '';
+        if ($search !== '') {
+            $joins = 'JOIN users u ON u.user_id = r.user_id JOIN resources res ON res.resource_id = r.resource_id';
+        }
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM reservations r $joins $where");
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @return array{active:int, completed:int, cancelled:int} */
+    public function countByStatus(): array
+    {
+        $counts = ['active' => 0, 'completed' => 0, 'cancelled' => 0];
+        $rows = $this->pdo->query('SELECT status, COUNT(*) AS total FROM reservations GROUP BY status')
+            ->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as $row) {
+            $counts[$row['status']] = (int) $row['total'];
+        }
+
+        return $counts;
+    }
+
+    /** @return Reservation[] the latest bookings for the dashboard */
+    public function findRecent(int $limit = 10): array
+    {
+        return $this->findPageForAdmin('', '', $limit, 0);
+    }
+
+    // Active bookings that have not ended yet. Used before maintenance or deactivating a resource.
+    public function countUpcomingForResource(int $resourceId): int
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM reservations
+             WHERE resource_id = :id AND status = 'active' AND end_datetime > NOW()"
+        );
+        $stmt->execute(['id' => $resourceId]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    private function adminFilters(string $search, string $status): array
+    {
+        $where = [];
+        $params = [];
+        if (in_array($status, ['active', 'completed', 'cancelled'], true)) {
+            $where[] = 'r.status = :status';
+            $params['status'] = $status;
+        }
+        if ($search !== '') {
+            $like = '%' . addcslashes($search, '%_\\') . '%';
+            $or = ['u.full_name LIKE :s1', 'res.name LIKE :s2'];
+            $params += ['s1' => $like, 's2' => $like];
+            if (preg_match('/^(?:res-)?(\d+)$/i', $search, $m)) {
+                $or[] = 'r.reservation_id = :sid';
+                $params['sid'] = (int) $m[1];
+            }
+            $where[] = '(' . implode(' OR ', $or) . ')';
+        }
+
+        return [$where ? 'WHERE ' . implode(' AND ', $where) : '', $params];
+    }
+
     // The database clock. Pages compare bookings against this instead of PHP's clock,
     // because PHP and MySQL can be set to different time zones (e.g. on XAMPP).
     public function now(): DateTimeImmutable

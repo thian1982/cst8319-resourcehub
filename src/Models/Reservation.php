@@ -11,10 +11,11 @@ class Reservation
     private string $status;
     private string $resourceName;
     private string $categoryName;
+    private string $userName;
 
     public function __construct(int $reservationId, int $userId, int $resourceId, DateTimeImmutable $start,
                                 DateTimeImmutable $end, string $status = 'active',
-                                string $resourceName = '', string $categoryName = '')
+                                string $resourceName = '', string $categoryName = '', string $userName = '')
     {
         $this->reservationId = $reservationId;
         $this->userId = $userId;
@@ -24,6 +25,7 @@ class Reservation
         $this->status = $status;
         $this->resourceName = $resourceName;
         $this->categoryName = $categoryName;
+        $this->userName = $userName;
     }
 
     public static function fromRow(array $row): Reservation
@@ -36,7 +38,8 @@ class Reservation
             new DateTimeImmutable((string) $row['end_datetime']),
             (string) $row['status'],
             (string) ($row['resource_name'] ?? ''),
-            (string) ($row['category_name'] ?? '')
+            (string) ($row['category_name'] ?? ''),
+            (string) ($row['user_name'] ?? '')
         );
     }
 
@@ -48,6 +51,7 @@ class Reservation
     public function getStatus(): string { return $this->status; }
     public function getResourceName(): string { return $this->resourceName; }
     public function getCategoryName(): string { return $this->categoryName; }
+    public function getUserName(): string { return $this->userName; }
 
     // Same rule as the database check: touching end and start times do not overlap.
     public function overlaps(DateTimeInterface $start, DateTimeInterface $end): bool
