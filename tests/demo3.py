@@ -265,6 +265,37 @@ def main():
         dashboard = page(admin,bases[0],"/admin/admin-dashboard.php")
         check("dashboard shows totals and the 10 latest bookings", "Registered Users" in dashboard and len(ids(dashboard))==10)
 
+        def sign_in(email, password):
+            o = client()
+            return page(o,bases[0],"/login.php",{"email":email,"password":password,
+                                                 "csrf_token":token(page(o,bases[0],"/login.php"))})
+        def profile(i, **fields):
+            csrf = token(page(users[i],bases[i],"/profile.php"))
+            return page(users[i],bases[i],"/profile.php",dict(csrf_token=csrf,**fields))
+        check("user updates their own name and email",
+              "Your profile was updated." in profile(1,action="profile",full_name="User Two Renamed",email="u2new@example.test")
+              and sql("SELECT full_name FROM cst8319.users WHERE email='u2new@example.test'")=="User Two Renamed")
+        check("profile email cannot belong to another account",
+              "already used by another account" in profile(1,action="profile",full_name="User Two",email="u1@example.test")
+              and sql("SELECT COUNT(*) FROM cst8319.users WHERE email='u1@example.test'")=="1")
+        check("wrong current password is refused",
+              "current password is incorrect" in profile(1,action="password",current_password="nope",
+                                                         new_password="brand-new-pass-1",confirm_password="brand-new-pass-1"))
+        check("password change works and the old password stops working",
+              "Your password was changed." in profile(1,action="password",current_password="fixture-pass",
+                                                      new_password="brand-new-pass-1",confirm_password="brand-new-pass-1")
+              and "Logout" in sign_in("u2new@example.test","brand-new-pass-1")
+              and "Logout" not in sign_in("u2new@example.test","fixture-pass"))
+        admin_id = sql("SELECT user_id FROM cst8319.users WHERE email='admin@example.test'")
+        check("admin cannot deactivate their own account",
+              "cannot remove your own" in admin_action("users",action="update",user_id=admin_id,full_name="Admin",
+                                                       email="admin@example.test",role="admin",account_status="inactive")
+              and sql(f"SELECT account_status FROM cst8319.users WHERE user_id={admin_id}")=="active")
+        new_id = sql("SELECT user_id FROM cst8319.users WHERE email='new@example.test'")
+        admin_action("users",action="update",user_id=new_id,full_name="Test account",email="new@example.test",
+                     role="user",account_status="active",password="reset-by-admin-1")
+        check("admin can set a new password for a user", "Logout" in sign_in("new@example.test","reset-by-admin-1"))
+
 
 if __name__ == "__main__":
     main()
