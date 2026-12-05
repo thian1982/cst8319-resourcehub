@@ -2,7 +2,6 @@
 declare(strict_types=1);
 require __DIR__ . '/_auth.php';
 $pageTitle = 'ResourceHub | Manage Users';
-$pdo = rh_pdo();
 $error = '';
 $success = isset($_GET['saved']) ? 'User account saved successfully.' : '';
 $old = [];
@@ -12,59 +11,37 @@ function user_field($key): string { $v = $_POST[$key] ?? ''; return is_string($v
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = user_field('action');
     $old = ['full_name'=>user_field('full_name'), 'email'=>user_field('email'), 'role'=>user_field('role'), 'account_status'=>user_field('account_status'), 'user_id'=>user_field('user_id')];
-    $password = user_field('password');
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
     try {
-        if (!rh_csrf_valid($_POST['csrf_token'] ?? null)) { throw new RuntimeException('Your session token expired. Refresh the page and try again.'); }
-        if (!in_array($action, ['create','update'], true)) { throw new RuntimeException('Invalid operation.'); }
-        if (mb_strlen($old['full_name']) < 2 || mb_strlen($old['full_name']) > 120) { throw new RuntimeException('Name must contain 2 to 120 characters.'); }
-        if (strlen($old['email']) > 254 || !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Enter a valid email address.'); }
-        if (!in_array($old['role'], ['user','admin'], true) || !in_array($old['account_status'], ['active','inactive'], true)) { throw new RuntimeException('Invalid role or account status.'); }
+        if (!rh_csrf_valid($_POST['csrf_token'] ?? null)) { throw new DomainException('Your session token expired. Refresh the page and try again.'); }
+        $userService = new UserService(rh_pdo());
         if ($action === 'create') {
-            if (strlen($password) < 12 || strlen($password) > 72) { throw new RuntimeException('New account password must be 12 to 72 characters.'); }
-            $stmt = $pdo->prepare('INSERT INTO users (full_name,email,password_hash,role,account_status) VALUES (:name,:email,:hash,:role,:status)');
-            $stmt->execute(['name'=>$old['full_name'],'email'=>$old['email'],'hash'=>password_hash($password, PASSWORD_DEFAULT),'role'=>$old['role'],'status'=>$old['account_status']]);
-        } else {
+            $userService->createUser($old['full_name'], $old['email'], $password, $old['role'], $old['account_status']);
+        } elseif ($action === 'update') {
             $id = filter_var($old['user_id'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
-            if ($id === false) { throw new RuntimeException('Invalid user account.'); }
-            if ($password !== '') { throw new RuntimeException('Password changes are not supported on this screen. Leave password blank.'); }
-            $pdo->beginTransaction();
-            $stmt = $pdo->prepare('SELECT user_id,role,account_status FROM users WHERE user_id = :id FOR UPDATE');
-            $stmt->execute(['id'=>$id]);
-            $target = $stmt->fetch();
-            if (!$target) { throw new RuntimeException('The selected account no longer exists.'); }
-            if ((int)$id === (int)$adminUser['user_id'] && ($old['role'] !== 'admin' || $old['account_status'] !== 'active')) { throw new RuntimeException('You cannot remove your own administrator access or deactivate your own account.'); }
-            if ($target['role'] === 'admin' && $target['account_status'] === 'active' && ($old['role'] !== 'admin' || $old['account_status'] !== 'active')) {
-                $count = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND account_status = 'active'")->fetchColumn();
-                if ($count <= 1) { throw new RuntimeException('At least one active administrator must remain.'); }
-            }
-            $stmt = $pdo->prepare('UPDATE users SET full_name=:name,email=:email,role=:role,account_status=:status WHERE user_id=:id');
-            $stmt->execute(['name'=>$old['full_name'],'email'=>$old['email'],'role'=>$old['role'],'status'=>$old['account_status'],'id'=>$id]);
-            $pdo->commit();
+            if ($id === false) { throw new DomainException('Invalid user account.'); }
+            $userService->updateUser((int)$adminUser['user_id'], $id, $old['full_name'], $old['email'], $old['role'], $old['account_status'], $password);
+        } else {
+            throw new DomainException('Invalid operation.');
         }
         header('Location: /admin/admin-users.php?saved=1', true, 303);
         exit;
-    } catch (PDOException $e) {
-        if ($pdo->inTransaction()) { $pdo->rollBack(); }
-        error_log('ResourceHub admin user save: ' . $e->getMessage());
-        $error = $e->getCode() === '23000' ? 'That email address is already registered or the account conflicts with existing data.' : 'Unable to save the account. Please try again.';
-    } catch (RuntimeException $e) {
-        if ($pdo->inTransaction()) { $pdo->rollBack(); }
+    } catch (DomainException $e) {
         $error = $e->getMessage();
     } catch (Throwable $e) {
-        if ($pdo->inTransaction()) { $pdo->rollBack(); }
-        error_log('ResourceHub admin user unexpected error: ' . $e->getMessage());
+        error_log('ResourceHub admin user save: ' . $e->getMessage());
         $error = 'Unable to save the account. Please try again.';
     }
 }
 try {
-    $users = $pdo->query('SELECT user_id, full_name, email, role, account_status, created_at FROM users ORDER BY user_id ASC')->fetchAll(PDO::FETCH_ASSOC);
+    $users = (new UserRepository(rh_pdo()))->findAll();
 } catch (Throwable $e) {
     error_log('ResourceHub admin users listing: ' . $e->getMessage());
     http_response_code(503);
     exit('User directory is temporarily unavailable.');
 }
-$active = count(array_filter($users, static fn($u) => $u['account_status'] === 'active'));
-$admins = count(array_filter($users, static fn($u) => $u['role'] === 'admin'));
+$active = count(array_filter($users, static fn($u) => $u->getAccountStatus() === 'active'));
+$admins = count(array_filter($users, static fn($u) => $u->isAdmin()));
 ?>
 <!doctype html>
 <html lang="en">
@@ -89,7 +66,7 @@ $admins = count(array_filter($users, static fn($u) => $u['role'] === 'admin'));
 <div class="row g-3 mb-4"><div class="col-lg-6"><label for="search" class="form-label">Search users</label><input id="search" class="form-control" type="search" placeholder="Name or email"></div><div class="col-sm-6 col-lg-3"><label for="role" class="form-label">Role</label><select id="role" class="form-select"><option value="">All Roles</option><option value="user">Regular User</option><option value="admin">Administrator</option></select></div><div class="col-sm-6 col-lg-3"><label for="status" class="form-label">Status</label><select id="status" class="form-select"><option value="">All Statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div>
 <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Actions</th></tr></thead><tbody>
 <?php foreach ($users as $user): ?>
-<tr class="user-row" data-search="<?= rh_h(strtolower($user['full_name'].' '.$user['email'])) ?>" data-role="<?= rh_h($user['role']) ?>" data-status="<?= rh_h($user['account_status']) ?>"><td><div class="fw-semibold"><?= rh_h($user['full_name']) ?></div><div class="small text-secondary"><?= rh_h($user['email']) ?></div></td><td><?= $user['role'] === 'admin' ? 'Administrator' : 'Regular User' ?></td><td><span class="badge <?= $user['account_status'] === 'active' ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= ucfirst(rh_h($user['account_status'])) ?></span></td><td><?= rh_h(substr((string)$user['created_at'],0,10)) ?></td><td><button type="button" class="btn btn-sm btn-outline-secondary edit-user" data-bs-toggle="modal" data-bs-target="#userModal" data-id="<?= (int)$user['user_id'] ?>" data-name="<?= rh_h($user['full_name']) ?>" data-email="<?= rh_h($user['email']) ?>" data-role="<?= rh_h($user['role']) ?>" data-status="<?= rh_h($user['account_status']) ?>">Edit</button></td></tr>
+<tr class="user-row" data-search="<?= rh_h(strtolower($user->getFullName().' '.$user->getEmail())) ?>" data-role="<?= rh_h($user->getRole()) ?>" data-status="<?= rh_h($user->getAccountStatus()) ?>"><td><div class="fw-semibold"><?= rh_h($user->getFullName()) ?></div><div class="small text-secondary"><?= rh_h($user->getEmail()) ?></div></td><td><?= $user->isAdmin() ? 'Administrator' : 'Regular User' ?></td><td><span class="badge <?= $user->getAccountStatus() === 'active' ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= rh_h(ucfirst($user->getAccountStatus())) ?></span></td><td><?= $user->getCreatedAt() ? rh_h($user->getCreatedAt()->format('Y-m-d')) : '' ?></td><td><button type="button" class="btn btn-sm btn-outline-secondary edit-user" data-bs-toggle="modal" data-bs-target="#userModal" data-id="<?= $user->getId() ?>" data-name="<?= rh_h($user->getFullName()) ?>" data-email="<?= rh_h($user->getEmail()) ?>" data-role="<?= rh_h($user->getRole()) ?>" data-status="<?= rh_h($user->getAccountStatus()) ?>">Edit<span class="visually-hidden"> <?= rh_h($user->getFullName()) ?></span></button></td></tr>
 <?php endforeach; ?>
 </tbody></table></div><div id="empty" class="alert alert-light border d-none" role="status">No users match these filters.</div><button type="button" id="reset" class="btn btn-outline-secondary btn-sm">Reset Filters</button></section>
 <p class="text-secondary small mt-4">Changes to accounts take effect immediately. Account deletion is disabled to preserve reservation history.</p>
@@ -99,7 +76,7 @@ $admins = count(array_filter($users, static fn($u) => $u['role'] === 'admin'));
 <div class="mb-3"><label for="formName" class="form-label">Full name</label><input class="form-control" id="formName" name="full_name" maxlength="120" minlength="2" required></div>
 <div class="mb-3"><label for="formEmail" class="form-label">Email</label><input class="form-control" type="email" id="formEmail" name="email" maxlength="254" required></div>
 <div class="row g-3 mb-3"><div class="col-sm-6"><label for="formRole" class="form-label">Role</label><select class="form-select" id="formRole" name="role"><option value="user">Regular User</option><option value="admin">Administrator</option></select></div><div class="col-sm-6"><label for="formStatus" class="form-label">Status</label><select class="form-select" id="formStatus" name="account_status"><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div>
-<div id="passwordGroup"><label for="formPassword" class="form-label">Temporary password (12–72 characters)</label><input class="form-control" type="password" id="formPassword" name="password" minlength="12" maxlength="72" autocomplete="new-password"><div class="form-text">Provide the password to the user securely. Password changes for existing users are not supported here.</div></div>
+<div id="passwordGroup"><label for="formPassword" class="form-label" id="passwordLabel">Temporary password (12–72 characters)</label><input class="form-control" type="password" id="formPassword" name="password" minlength="12" maxlength="72" autocomplete="new-password" aria-describedby="passwordHelp"><div class="form-text" id="passwordHelp">Give the password to the user securely. They can change it on their profile page.</div></div>
 </div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary" id="saveButton">Create User</button></div></form></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
@@ -107,7 +84,7 @@ const search=document.getElementById('search'),role=document.getElementById('rol
 function filterUsers(){const q=search.value.trim().toLowerCase();let visible=0;rows.forEach(row=>{const show=row.dataset.search.includes(q)&&(!role.value||row.dataset.role===role.value)&&(!status.value||row.dataset.status===status.value);row.classList.toggle('d-none',!show);if(show)visible++;});document.getElementById('count').textContent=visible+' of '+rows.length+' users';document.getElementById('empty').classList.toggle('d-none',visible!==0)}
 search.addEventListener('input',filterUsers);role.addEventListener('change',filterUsers);status.addEventListener('change',filterUsers);document.getElementById('reset').addEventListener('click',()=>{search.value='';role.value='';status.value='';filterUsers()});filterUsers();
 const modal=document.getElementById('userModal');
-function setForm(data){document.getElementById('formAction').value=data.action;document.getElementById('formUserId').value=data.id||'';document.getElementById('formName').value=data.name||'';document.getElementById('formEmail').value=data.email||'';document.getElementById('formRole').value=data.role||'user';document.getElementById('formStatus').value=data.status||'active';document.getElementById('formPassword').value='';document.getElementById('formPassword').required=data.action==='create';document.getElementById('passwordGroup').classList.toggle('d-none',data.action!=='create');document.getElementById('userModalTitle').textContent=data.action==='create'?'Add User':'Edit User';document.getElementById('saveButton').textContent=data.action==='create'?'Create User':'Save Changes'}
+function setForm(data){document.getElementById('formAction').value=data.action;document.getElementById('formUserId').value=data.id||'';document.getElementById('formName').value=data.name||'';document.getElementById('formEmail').value=data.email||'';document.getElementById('formRole').value=data.role||'user';document.getElementById('formStatus').value=data.status||'active';document.getElementById('formPassword').value='';document.getElementById('formPassword').required=data.action==='create';document.getElementById('passwordLabel').textContent=data.action==='create'?'Temporary password (12–72 characters)':'New password (optional, 12–72 characters)';document.getElementById('userModalTitle').textContent=data.action==='create'?'Add User':'Edit User';document.getElementById('saveButton').textContent=data.action==='create'?'Create User':'Save Changes'}
 document.getElementById('addUser').addEventListener('click',()=>setForm({action:'create'}));
 document.querySelectorAll('.edit-user').forEach(button=>button.addEventListener('click',()=>setForm({action:'update',id:button.dataset.id,name:button.dataset.name,email:button.dataset.email,role:button.dataset.role,status:button.dataset.status})));
 <?php if ($error && in_array($action,['create','update'],true)): ?>
