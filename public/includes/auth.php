@@ -44,3 +44,8 @@ function rh_current_user(): ?array {
     }
 }
 function rh_h(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+// A text value from the query string. Arrays and missing values come back as ''.
+function rh_query(string $key): string {
+    $value = $_GET[$key] ?? '';
+    return is_string($value) ? trim($value) : '';
+}

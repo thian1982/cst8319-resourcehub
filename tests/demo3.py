@@ -114,7 +114,7 @@ def main():
         bases = []
         for _ in range(2):
             n = port()
-            proc = sp.Popen([PHP, "-d", f"session.save_path={tmp}", "-S", f"127.0.0.1:{n}",
+            proc = sp.Popen([PHP, "-d", f'session.save_path="{tmp}"', "-S", f"127.0.0.1:{n}",
                              "-t", str(tmp/"public")], cwd=tmp, stdout=sp.DEVNULL, stderr=sp.DEVNULL)
             cleanup.callback(stop, proc)
             ready(proc, n)
@@ -248,6 +248,22 @@ def main():
               (("Reservation created successfully" in admin_reply and "already reserved" in user_reply)
                or ("already has an overlapping active reservation" in admin_reply and "Reservation confirmed." in user_reply))
               and count(f"resource_id=1 AND start_datetime='{day} 20:00' AND status='active'")==1)
+
+        check("maintenance list filters by status",
+              "MNT-1<" in page(admin,bases[0],"/admin/admin-maintenance.php?status=completed")
+              and "MNT-1<" not in page(admin,bases[0],"/admin/admin-maintenance.php?status=open"))
+        sql("USE cst8319; INSERT INTO reservations(user_id,resource_id,start_datetime,end_datetime,status) VALUES " +
+            ",".join(f"(1,1,NOW()-INTERVAL {d} DAY,NOW()-INTERVAL {d} DAY+INTERVAL 1 HOUR,'cancelled')" for d in range(1,26)))
+        def ids(html):
+            return set(re.findall(r"RES-(\d+)</td>", html))
+        first, second = (page(admin,bases[0],f"/admin/admin-reservations.php?page={n}") for n in (1,2))
+        check("admin reservations are paged 20 at a time",
+              len(ids(first))==20 and ids(second) and ids(first).isdisjoint(ids(second))
+              and f"of {count()} reservations" in first)
+        check("admin reservation search finds a booking by its ID",
+              ids(page(admin,bases[0],"/admin/admin-reservations.php?q=RES-1"))=={"1"})
+        dashboard = page(admin,bases[0],"/admin/admin-dashboard.php")
+        check("dashboard shows totals and the 10 latest bookings", "Registered Users" in dashboard and len(ids(dashboard))==10)
 
 
 if __name__ == "__main__":
