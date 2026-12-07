@@ -264,3 +264,7 @@ body.public-page > footer {
     body.public-page { padding-bottom: 150px; }
 }
 .resource-card-img{width:100%;height:180px;object-fit:cover;display:block}
+body.public-page{--bs-secondary-rgb:84,91,98;--bs-secondary-color:#545b62;--bs-link-color-rgb:10,88,202;--bs-link-hover-color-rgb:8,66,152}
+.skip-link{position:absolute;top:8px;left:8px;z-index:2000;background:#fff;color:#082b67;padding:8px 14px;border-radius:6px;font-weight:600}
+body.public-page a:focus-visible,body.public-page .btn:focus-visible,body.public-page .page-link:focus-visible{outline:3px solid #ffbf47;outline-offset:2px;box-shadow:none}
+.table-responsive{position:relative}

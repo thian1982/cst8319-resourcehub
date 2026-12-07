@@ -70,7 +70,7 @@ $pagerLabel = 'Maintenance record pages';
 <link href="/assets/css/admin.css" rel="stylesheet"></head><body class="admin-page">
 <div class="admin-layout">
 <?php $activeAdminPage = 'maintenance'; require dirname(__DIR__) . '/includes/admin-sidebar.php'; ?>
-<main class="admin-main">
+<main class="admin-main" id="main">
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4"><div><p class="text-secondary mb-1">Administrator / Maintenance</p><h1 class="fw-bold h2">Maintenance Management</h1><p class="text-secondary mb-0">Track equipment issues and maintenance activity.</p></div><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMaintenance"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add Maintenance Record</button></div>
 <?php if ($error): ?><div class="alert alert-danger" role="alert"><?= rh_h($error) ?></div><?php endif; ?>
 <?php if ($flash): ?><div class="alert alert-success" role="status"><?= rh_h($flash) ?></div><?php endif; ?>

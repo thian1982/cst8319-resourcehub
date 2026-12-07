@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 // Page links for a paged list. Set $pager (Pager), $pageParams (current filters) and $pagerLabel first.
 if ($pager->pageCount() > 1):
     $pageLink = static function (int $number) use ($pageParams): string {

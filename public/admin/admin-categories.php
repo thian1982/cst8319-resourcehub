@@ -78,10 +78,10 @@ $totalResources = array_sum(array_map(static fn($c) => $c->getResourceCount(), $
 </head>
 <body class="admin-page"><div class="admin-layout">
 <?php $activeAdminPage = 'categories'; require dirname(__DIR__) . '/includes/admin-sidebar.php'; ?>
-<main class="admin-main">
+<main class="admin-main" id="main">
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
 <div><h1 class="h2 fw-bold mb-1">Manage Categories</h1><p class="text-secondary mb-0">Organize and manage ResourceHub resource categories.</p></div>
-<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#categoryModal" id="addCategory"><i class="bi bi-plus-lg me-1"></i>Add Category</button>
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#categoryModal" id="addCategory"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add Category</button>
 </div>
 <?php if ($notice): ?><div class="alert alert-success" role="status"><?= rh_h($notice) ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert alert-danger" role="alert"><?= rh_h($error) ?></div><?php endif; ?>

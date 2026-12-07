@@ -1,8 +1,10 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/auth.php';
 $activePublicPage = $activePublicPage ?? '';
 $navUser = rh_current_user();
 ?>
+<a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
 <nav class="navbar navbar-expand-lg navbar-dark public-navbar" aria-label="Main navigation">
  <div class="container">
   <a class="navbar-brand" href="/"><i class="bi bi-box-seam me-2" aria-hidden="true"></i>ResourceHub</a>

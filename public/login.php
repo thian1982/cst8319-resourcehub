@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="public-page">
 <?php require __DIR__ . '/includes/public-navbar.php'; ?>
-<main class="container py-5">
+<main class="container py-5" id="main">
 <div class="row justify-content-center w-100 mx-auto"><div class="col-md-8 col-lg-5 col-xl-4">
 <section class="login-card" aria-labelledby="loginHeading">
 <div class="login-icon"><i class="bi bi-shield-lock" aria-hidden="true"></i></div>
@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="input-group"><span class="input-group-text"><i class="bi bi-envelope" aria-hidden="true"></i></span><input type="email" class="form-control" id="email" name="email" value="<?= rh_h($email) ?>" autocomplete="username" placeholder="name@example.com" maxlength="254" required></div></div>
 <div class="mb-3"><label for="password" class="form-label fw-semibold">Password</label>
 <div class="input-group"><span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span><input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required><button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button></div></div>
-<button type="submit" class="btn btn-primary w-100 py-2 mt-2"><i class="bi bi-box-arrow-in-right me-2"></i>Sign In</button>
+<button type="submit" class="btn btn-primary w-100 py-2 mt-2"><i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Sign In</button>
 </form>
 <hr class="my-4"><p class="small text-secondary text-center mb-0">Need an account? Contact your ResourceHub administrator. Public registration is not available.</p>
 </section></div></div></main>

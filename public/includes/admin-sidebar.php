@@ -1,10 +1,7 @@
 <?php
-/**
- * ResourceHub shared administrator sidebar.
- * Include inside a Bootstrap .row, before <main>.
- * Set $activeAdminPage to dashboard, users, resources, categories,
- * reservations, or maintenance before including this file.
- */
+declare(strict_types=1);
+// Shared admin sidebar. Set $activeAdminPage (dashboard, users, resources, categories,
+// reservations or maintenance) before including it.
 $adminNavigation = [
     'dashboard' => ['label' => 'Dashboard', 'href' => '/admin/admin-dashboard.php', 'icon' => 'bi-speedometer2'],
     'users' => ['label' => 'Manage Users', 'href' => '/admin/admin-users.php', 'icon' => 'bi-people'],
@@ -15,6 +12,7 @@ $adminNavigation = [
 ];
 $activeAdminPage = $activeAdminPage ?? '';
 ?>
+<a class="visually-hidden-focusable skip-link" href="#main">Skip to main content</a>
 <aside class="col-md-3 col-lg-2 admin-sidebar p-3" aria-label="Administrator navigation">
     <a class="admin-brand mb-4" href="/admin/admin-dashboard.php">
         <i class="bi bi-box-seam me-2" aria-hidden="true"></i>ResourceHub
@@ -22,10 +20,10 @@ $activeAdminPage = $activeAdminPage ?? '';
     <div class="small text-uppercase text-white-50 mb-2">Administration</div>
     <nav class="admin-nav" aria-label="Admin pages">
         <?php foreach ($adminNavigation as $key => $item): ?>
-            <a href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>"
+            <a href="<?= rh_h($item['href']) ?>"
                class="<?= $key === $activeAdminPage ? 'active' : '' ?>"
                <?= $key === $activeAdminPage ? 'aria-current="page"' : '' ?>>
-                <i class="bi <?= htmlspecialchars($item['icon'], ENT_QUOTES, 'UTF-8') ?> me-2" aria-hidden="true"></i><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>
+                <i class="bi <?= rh_h($item['icon']) ?> me-2" aria-hidden="true"></i><?= rh_h($item['label']) ?>
             </a>
         <?php endforeach; ?>
     </nav>
