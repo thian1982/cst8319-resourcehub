@@ -1,0 +1,5 @@
+# Only uploaded photos live here. Never run scripts or list files.
+Options -Indexes
+<FilesMatch "(?i)\.(php\d?|phtml|phar|cgi|pl|py|sh)$">
+    Require all denied
+</FilesMatch>

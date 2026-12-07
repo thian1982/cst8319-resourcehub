@@ -65,3 +65,7 @@ Credentials.docx
 
 # Python test cache
 __pycache__/
+
+# Uploaded resource photos (each server keeps its own)
+/public/uploads/resources/*
+!/public/uploads/resources/.gitkeep
