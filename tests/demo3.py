@@ -9,6 +9,7 @@ import re
 import secrets
 import shutil
 import socket
+import struct
 import subprocess as sp
 import tempfile
 import threading
@@ -16,6 +17,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from database_checks import check_fixture_install
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +63,27 @@ def page(opener, base, path, form=None):
 
 def token(html):
     return re.search(r'name="csrf_token" value="([^"]+)"', html)[1]
+
+
+def upload(opener, base, path, fields, files):
+    boundary = secrets.token_hex(12)
+    body = b""
+    for name, value in fields.items():
+        body += f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
+    for name, (filename, data, ctype) in files.items():
+        body += (f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
+                 f'Content-Type: {ctype}\r\n\r\n').encode() + data + b"\r\n"
+    body += f"--{boundary}--\r\n".encode()
+    request = urllib.request.Request(base + path, body, {"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with opener.open(request, timeout=15) as response:
+        return response.read().decode()
+
+
+def tiny_png():
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"\x00\x10\x60\xf0")) + chunk(b"IEND", b""))
 
 
 def check(label, condition):
@@ -295,6 +318,24 @@ def main():
         admin_action("users",action="update",user_id=new_id,full_name="Test account",email="new@example.test",
                      role="user",account_status="active",password="reset-by-admin-1")
         check("admin can set a new password for a user", "Logout" in sign_in("new@example.test","reset-by-admin-1"))
+
+        admin_action("categories",action="edit",category_id=1,name="Projectors",description="Renamed in test")
+        check("admin edits a category", sql("SELECT description FROM cst8319.categories WHERE category_id=1")=="Renamed in test")
+        projector = dict(resource_id=1,name="Fixture projector",category_id=1,location="Lab",status="available")
+        def save_photo(files, **extra):
+            csrf = token(page(admin,bases[0],"/admin/admin-resources.php"))
+            return upload(admin,bases[0],"/admin/admin-resources.php",dict(csrf_token=csrf,**projector,**extra),files)
+        save_photo({"image":("projector.png",tiny_png(),"image/png")})
+        photo = sql("SELECT image_path FROM cst8319.resources WHERE resource_id=1")
+        check("admin uploads a resource photo and it shows on the details page",
+              re.fullmatch(r"uploads/resources/[0-9a-f]{32}\.png", photo) and (tmp/"public"/photo).is_file()
+              and f'src="/{photo}" alt="Photo of Fixture projector"' in page(users[0],bases[0],detail))
+        check("a script pretending to be a photo is refused",
+              "must be JPG, PNG or WebP" in save_photo({"image":("shell.png",b"<?php echo 1; ?>","image/png")})
+              and sql("SELECT image_path FROM cst8319.resources WHERE resource_id=1")==photo)
+        save_photo({}, remove_image="1")
+        check("removing the photo clears it and deletes the file",
+              sql("SELECT image_path IS NULL FROM cst8319.resources WHERE resource_id=1")=="1" and not (tmp/"public"/photo).exists())
 
 
 if __name__ == "__main__":
