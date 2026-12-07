@@ -122,7 +122,11 @@ $statusClass = match ($status) {
 <?php else: ?>
 <div class="row g-4 mb-5">
 <div class="col-lg-7"><article class="detail-card">
-<div class="detail-image d-flex justify-content-center align-items-center bg-light border-bottom" role="img" aria-label="Equipment image placeholder"><i class="bi bi-box-seam display-1 text-secondary" aria-hidden="true"></i></div>
+<?php if ($resource->getImagePath()): ?>
+<img class="detail-image border-bottom" src="/<?= escapeHtml($resource->getImagePath()) ?>" alt="Photo of <?= escapeHtml($resource->getName()) ?>">
+<?php else: ?>
+<div class="detail-image d-flex justify-content-center align-items-center bg-light border-bottom" role="img" aria-label="No photo for this resource yet"><i class="bi bi-box-seam display-1 text-secondary" aria-hidden="true"></i></div>
+<?php endif; ?>
 <div class="detail-content"><span class="category-label"><?= escapeHtml($resource->getCategoryName() ?: 'Uncategorized') ?></span><h1 class="fw-bold mt-2 mb-3"><?= escapeHtml($resource->getName()) ?></h1>
 <p class="text-secondary"><?= nl2br(escapeHtml($resource->getDescription())) ?></p><hr>
 <h2 class="h5 fw-bold">Resource Information</h2>
