@@ -153,6 +153,9 @@ function escapeHtml(string $value): string
                     data-category="<?= escapeHtml($resource->getCategoryName()) ?>"
                 >
                     <article class="resource-card">
+                        <?php if ($resource->getImagePath()): ?>
+                            <img class="resource-card-img" src="/<?= escapeHtml($resource->getImagePath()) ?>" alt="Photo of <?= escapeHtml($resource->getName()) ?>" loading="lazy">
+                        <?php endif; ?>
                         <div class="card-content">
                             <h3><?= escapeHtml($resource->getName()) ?></h3>
 

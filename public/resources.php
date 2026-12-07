@@ -89,9 +89,13 @@ if (!is_string($selectedCategory) || !in_array($selectedCategory, $categories, t
                              data-status="<?= escapeHtml($resource->getStatus()) ?>"
                              data-category="<?= escapeHtml($resource->getCategoryName()) ?>">
                             <article class="resource-card">
+                                <?php if ($resource->getImagePath()): ?>
+                                    <img class="resource-card-img border-bottom" src="/<?= escapeHtml($resource->getImagePath()) ?>" alt="Photo of <?= escapeHtml($resource->getName()) ?>" loading="lazy">
+                                <?php else: ?>
                                 <div class="d-flex align-items-center justify-content-center bg-light border-bottom" style="height:180px" aria-hidden="true">
                                     <i class="bi bi-box-seam text-secondary" style="font-size:4rem"></i>
                                 </div>
+                                <?php endif; ?>
                                 <div class="card-content">
                                     <span class="category-label"><?= escapeHtml($resource->getCategoryName()) ?></span>
                                     <h3 class="mt-2"><?= escapeHtml($resource->getName()) ?></h3>
