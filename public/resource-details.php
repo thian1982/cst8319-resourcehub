@@ -1,5 +1,5 @@
 <?php
-// Initialize the session before any HTML is sent to the browser.
+declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 $bookingErrors = [];
 $bookingSuccess = isset($_GET['booked']) && $_GET['booked'] === '1';
@@ -64,10 +64,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $activePublicPage = 'resources';
 $pageTitle = 'ResourceHub | Resource Details';
 
-function escapeHtml(?string $value): string
-{
-    return htmlspecialchars($value ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
 
 $resource = null;
 $databaseError = false;
@@ -106,14 +102,14 @@ $statusClass = match ($status) {
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Resource details on ResourceHub">
-<title><?= escapeHtml($pageTitle) ?></title>
+<title><?= rh_h($pageTitle) ?></title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/public.css">
 </head>
 <body class="public-page">
 <?php require __DIR__ . '/includes/public-navbar.php'; ?>
-<main class="container py-4">
+<main class="container py-4" id="main">
 <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item"><a href="/resources.php">Browse Resources</a></li><li class="breadcrumb-item active" aria-current="page">Resource Details</li></ol></nav>
 <?php if ($databaseError): ?>
 <section class="text-center py-5"><i class="bi bi-exclamation-circle display-3 text-secondary" aria-hidden="true"></i><h1 class="mt-3">Resource Details Temporarily Unavailable</h1><p class="text-secondary">We couldn't load this resource right now. Please try again later.</p><a href="/resources.php" class="btn btn-primary">Back to Resources</a></section>
@@ -123,15 +119,15 @@ $statusClass = match ($status) {
 <div class="row g-4 mb-5">
 <div class="col-lg-7"><article class="detail-card">
 <?php if ($resource->getImagePath()): ?>
-<img class="detail-image border-bottom" src="/<?= escapeHtml($resource->getImagePath()) ?>" alt="Photo of <?= escapeHtml($resource->getName()) ?>">
+<img class="detail-image border-bottom" src="/<?= rh_h($resource->getImagePath()) ?>" alt="Photo of <?= rh_h($resource->getName()) ?>">
 <?php else: ?>
 <div class="detail-image d-flex justify-content-center align-items-center bg-light border-bottom" role="img" aria-label="No photo for this resource yet"><i class="bi bi-box-seam display-1 text-secondary" aria-hidden="true"></i></div>
 <?php endif; ?>
-<div class="detail-content"><span class="category-label"><?= escapeHtml($resource->getCategoryName() ?: 'Uncategorized') ?></span><h1 class="fw-bold mt-2 mb-3"><?= escapeHtml($resource->getName()) ?></h1>
-<p class="text-secondary"><?= nl2br(escapeHtml($resource->getDescription())) ?></p><hr>
+<div class="detail-content"><span class="category-label"><?= rh_h($resource->getCategoryName() ?: 'Uncategorized') ?></span><h1 class="fw-bold mt-2 mb-3"><?= rh_h($resource->getName()) ?></h1>
+<p class="text-secondary"><?= nl2br(rh_h($resource->getDescription())) ?></p><hr>
 <h2 class="h5 fw-bold">Resource Information</h2>
-<p class="mb-2"><i class="bi bi-geo-alt me-2" aria-hidden="true"></i><strong>Location:</strong> <?= escapeHtml($resource->getLocation() ?: 'Not specified') ?></p>
-<p class="mb-3"><i class="bi bi-info-circle me-2" aria-hidden="true"></i><strong>Resource status:</strong> <span class="badge <?= $statusClass ?>"><?= escapeHtml($statusLabel) ?></span></p>
+<p class="mb-2"><i class="bi bi-geo-alt me-2" aria-hidden="true"></i><strong>Location:</strong> <?= rh_h($resource->getLocation() ?: 'Not specified') ?></p>
+<p class="mb-3"><i class="bi bi-info-circle me-2" aria-hidden="true"></i><strong>Resource status:</strong> <span class="badge <?= $statusClass ?>"><?= rh_h($statusLabel) ?></span></p>
 <p class="small text-secondary">Resource status is not a guarantee that a particular reservation period is free.</p>
 <a href="/resources.php" class="btn btn-outline-primary mt-2"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Catalogue</a>
 </div></article></div>
@@ -140,23 +136,24 @@ $statusClass = match ($status) {
 <?php if ($bookingSuccess): ?>
 <div class="alert alert-success" role="status"><strong>Reservation confirmed.</strong> Your booking has been saved. <a href="/my-reservations.php" class="alert-link">View My Reservations</a>.</div>
 <?php endif; ?>
-<?php if ($availabilityResult !== null): ?><div class="alert alert-success" role="status"><?= escapeHtml($availabilityResult) ?></div><?php endif; ?>
+<?php if ($availabilityResult !== null): ?><div class="alert alert-success" role="status"><?= rh_h($availabilityResult) ?></div><?php endif; ?>
 <?php foreach ($bookingErrors as $bookingError): ?>
-<div class="alert alert-danger" role="alert"><?= escapeHtml($bookingError) ?></div>
+<div class="alert alert-danger" role="alert"><?= rh_h($bookingError) ?></div>
 <?php endforeach; ?>
 <?php if ($status !== 'available'): ?>
-<div class="alert alert-warning small">This resource is currently <?= escapeHtml(strtolower($statusLabel)) ?> and cannot be reserved.</div>
+<div class="alert alert-warning small">This resource is currently <?= rh_h(strtolower($statusLabel)) ?> and cannot be reserved.</div>
 <?php endif; ?>
 <?php $viewer = rh_current_user(); ?>
 <?php if (!$viewer): ?>
 <div class="alert alert-info">Please <a href="/login.php">log in</a> to reserve this resource.</div>
 <?php endif; ?>
+<div id="clientError" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
 <form id="reservationForm" method="post" action="/resource-details.php?id=<?= $resource->getId() ?>">
-<input type="hidden" name="csrf_token" value="<?= escapeHtml(rh_csrf()) ?>">
-<div class="mb-3"><label for="startDate" class="form-label fw-semibold">Start Date</label><input type="date" id="startDate" name="start_date" value="<?= escapeHtml($bookingValues['start_date']) ?>" class="form-control" required></div>
-<div class="mb-3"><label for="startTime" class="form-label fw-semibold">Start Time</label><input type="time" id="startTime" name="start_time" value="<?= escapeHtml($bookingValues['start_time']) ?>" class="form-control" required></div>
-<div class="mb-3"><label for="endDate" class="form-label fw-semibold">End Date</label><input type="date" id="endDate" name="end_date" value="<?= escapeHtml($bookingValues['end_date']) ?>" class="form-control" required></div>
-<div class="mb-4"><label for="endTime" class="form-label fw-semibold">End Time</label><input type="time" id="endTime" name="end_time" value="<?= escapeHtml($bookingValues['end_time']) ?>" class="form-control" required></div>
+<input type="hidden" name="csrf_token" value="<?= rh_h(rh_csrf()) ?>">
+<div class="mb-3"><label for="startDate" class="form-label fw-semibold">Start Date</label><input type="date" id="startDate" name="start_date" value="<?= rh_h($bookingValues['start_date']) ?>" class="form-control" required></div>
+<div class="mb-3"><label for="startTime" class="form-label fw-semibold">Start Time</label><input type="time" id="startTime" name="start_time" value="<?= rh_h($bookingValues['start_time']) ?>" class="form-control" required></div>
+<div class="mb-3"><label for="endDate" class="form-label fw-semibold">End Date</label><input type="date" id="endDate" name="end_date" value="<?= rh_h($bookingValues['end_date']) ?>" class="form-control" required></div>
+<div class="mb-4"><label for="endTime" class="form-label fw-semibold">End Time</label><input type="time" id="endTime" name="end_time" value="<?= rh_h($bookingValues['end_time']) ?>" class="form-control" required></div>
 <div class="d-grid gap-2">
 <button type="submit" name="booking_action" value="check" class="btn btn-outline-primary w-100 py-2" <?= $status !== 'available' ? 'disabled' : '' ?>><i class="bi bi-search me-2" aria-hidden="true"></i>Check Availability</button>
 <button type="submit" name="booking_action" value="reserve" class="btn btn-primary w-100 py-2" <?= (!$viewer || $status !== 'available') ? 'disabled' : '' ?>><i class="bi bi-calendar-check me-2" aria-hidden="true"></i>Reserve Now</button>
@@ -176,7 +173,10 @@ if (form) form.addEventListener('submit', function(event) {
     const end = new Date(document.getElementById('endDate').value + 'T' + document.getElementById('endTime').value);
     if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start <= new Date() || end <= start) {
         event.preventDefault();
-        alert('Choose a future start time and an end time after the start.');
+        const box = document.getElementById('clientError');
+        box.textContent = 'Choose a future start time and an end time after the start.';
+        box.classList.remove('d-none');
+        box.focus();
     }
 });
 </script>
