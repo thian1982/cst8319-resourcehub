@@ -49,7 +49,7 @@ $counts = array_count_values(array_map(static fn($r) => $r->getStatus(), $resour
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"><link href="/assets/css/admin.css" rel="stylesheet"></head>
 <body class="admin-page"><div class="admin-layout">
 <?php $activeAdminPage = 'resources'; require dirname(__DIR__) . '/includes/admin-sidebar.php'; ?>
-<main class="admin-main">
+<main class="admin-main" id="main">
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3"><div><h1 class="h2 fw-bold mb-1">Manage Resources</h1><p class="text-secondary mb-0">Manage equipment and shared resources.</p></div><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#resourceModal" id="addResource" <?= !$categories ? 'disabled' : '' ?>><i class="bi bi-plus-circle me-2" aria-hidden="true"></i>Add Resource</button></div>
 <?php if ($notice): ?><div class="alert alert-success" role="status"><?= rh_h($notice) ?></div><?php endif; ?>
 <?php if ($errors): ?><div class="alert alert-danger" role="alert"><strong>Unable to complete request:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= rh_h($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>

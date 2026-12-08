@@ -69,7 +69,7 @@ try {
 </head>
 <body class="public-page">
 <?php require __DIR__ . '/includes/public-navbar.php'; ?>
-<main class="container py-4 py-lg-5">
+<main class="container py-4 py-lg-5" id="main">
 <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active" aria-current="page">My Profile</li></ol></nav>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4"><div><h1 class="fw-bold mb-1">My Profile</h1><p class="text-secondary mb-0">Account information and reservation overview.</p></div><span class="badge text-bg-success">Signed in</span></div>
 <?php if ($updated !== ''): ?><div class="alert alert-success" role="status"><?= rh_h($updated) ?></div><?php endif; ?>

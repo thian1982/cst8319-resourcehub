@@ -29,3 +29,8 @@ body.admin-page .demo,body.admin-page .sample{font-size:.875rem}
 @media(max-width:767.98px){.admin-layout{display:block}.admin-sidebar{position:relative;width:100%;height:auto;max-height:none;padding:16px}.admin-brand{margin-bottom:12px}.admin-nav{flex-direction:row;flex-wrap:wrap}.admin-nav a,.admin-home-link{white-space:normal}.admin-main{height:auto;overflow:visible;padding:20px 16px}.admin-main h1{font-size:1.65rem}body.admin-page .panel{padding:16px}}
 .resource-thumb{width:48px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--admin-border)}
 .resource-preview{max-width:100%;max-height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--admin-border)}
+body.admin-page{--bs-secondary-rgb:84,91,98;--bs-secondary-color:#545b62;--bs-link-color-rgb:10,88,202}
+.admin-sidebar .text-white-50{color:#b9c8e2!important}
+.skip-link{position:absolute;top:8px;left:8px;z-index:2000;background:#fff;color:#082b67;padding:8px 14px;border-radius:6px;font-weight:600}
+body.admin-page a:focus-visible,body.admin-page .btn:focus-visible,body.admin-page .page-link:focus-visible{outline:3px solid #ffbf47;outline-offset:2px;box-shadow:none}
+.table-responsive{position:relative}

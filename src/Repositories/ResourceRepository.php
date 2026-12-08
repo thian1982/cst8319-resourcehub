@@ -32,23 +32,6 @@ class ResourceRepository
         return $row ? Resource::fromRow($row) : null;
     }
 
-    /** @return Resource[] everything except inactive resources, for the catalogue page */
-    public function findForCatalogue(): array
-    {
-        $rows = $this->pdo->query(
-            "SELECT " . self::COLUMNS . "
-             FROM resources r
-             INNER JOIN categories c ON c.category_id = r.category_id
-             WHERE r.status <> 'inactive'
-             ORDER BY c.name, r.name"
-        )->fetchAll(PDO::FETCH_ASSOC);
-
-        return array_map(
-            [Resource::class, 'fromRow'],
-            $rows
-        );
-    }
-
     /**
      * One page of the catalogue. Search, category and status are optional (pass '').
      * @return Resource[]

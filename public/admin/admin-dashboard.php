@@ -42,7 +42,7 @@ $badges = ['Upcoming' => 'text-bg-primary', 'In Progress' => 'text-bg-info', 'Co
 <body class="admin-page">
 <div class="admin-layout">
 <?php $activeAdminPage = 'dashboard'; require dirname(__DIR__) . '/includes/admin-sidebar.php'; ?>
-<main class="admin-main">
+<main class="admin-main" id="main">
 <?php if ($databaseError): ?><div class="alert alert-danger" role="alert">Dashboard data is temporarily unavailable. Please try again later.</div><?php endif; ?>
    <div class="mb-4"><h1 class="fw-bold mb-1">Administrator Dashboard</h1><p class="text-secondary mb-0">Overview of ResourceHub operations — live database data.</p></div>
    <?php if (!$databaseError): ?>

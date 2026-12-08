@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 require_once __DIR__ . '/includes/auth.php';
 $activePublicPage = 'home';
 $pageTitle = 'ResourceHub | Home';
@@ -14,10 +15,6 @@ try {
     $catalogueError = true;
 }
 
-function escapeHtml(string $value): string
-{
-    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -28,7 +25,7 @@ function escapeHtml(string $value): string
     <meta name="description"
           content="ResourceHub Equipment and Resources Reservation System">
 
-    <title><?= escapeHtml($pageTitle) ?></title>
+    <title><?= rh_h($pageTitle) ?></title>
 
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -48,7 +45,7 @@ function escapeHtml(string $value): string
 <!-- Navigation -->
 <?php require __DIR__ . '/includes/public-navbar.php'; ?>
 
-<main class="container my-4">
+<main class="container my-4" id="main">
 
     <!-- Welcome Banner -->
     <section class="hero mb-4">
@@ -62,7 +59,7 @@ function escapeHtml(string $value): string
 
             <a href="/resources.php" class="btn btn-primary btn-lg">
                 Browse Resources
-                <i class="bi bi-arrow-right ms-2"></i>
+                <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
             </a>
         </div>
     </section>
@@ -93,8 +90,8 @@ function escapeHtml(string $value): string
                     <option value="">All Categories</option>
 
                     <?php foreach ($categories as $category): ?>
-                        <option value="<?= escapeHtml($category) ?>">
-                            <?= escapeHtml($category) ?>
+                        <option value="<?= rh_h($category) ?>">
+                            <?= rh_h($category) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -102,7 +99,7 @@ function escapeHtml(string $value): string
 
             <div class="col-lg-2 d-grid">
                 <button class="btn btn-primary btn-lg" type="submit">
-                    <i class="bi bi-search me-1"></i> Search
+                    <i class="bi bi-search me-1" aria-hidden="true"></i> Search
                 </button>
             </div>
 
@@ -126,7 +123,7 @@ function escapeHtml(string $value): string
                             <i class="bi bi-grid"
                                aria-hidden="true"></i>
 
-                            <h3><?= escapeHtml($category) ?></h3>
+                            <h3><?= rh_h($category) ?></h3>
                         </div>
                     </a>
                 </div>
@@ -149,21 +146,21 @@ function escapeHtml(string $value): string
             <?php foreach ($resources as $resource): ?>
                 <div
                     class="col-sm-6 col-lg-3 resource-item"
-                    data-name="<?= escapeHtml(strtolower($resource->getName())) ?>"
-                    data-category="<?= escapeHtml($resource->getCategoryName()) ?>"
+                    data-name="<?= rh_h(strtolower($resource->getName())) ?>"
+                    data-category="<?= rh_h($resource->getCategoryName()) ?>"
                 >
                     <article class="resource-card">
                         <?php if ($resource->getImagePath()): ?>
-                            <img class="resource-card-img" src="/<?= escapeHtml($resource->getImagePath()) ?>" alt="Photo of <?= escapeHtml($resource->getName()) ?>" loading="lazy">
+                            <img class="resource-card-img" src="/<?= rh_h($resource->getImagePath()) ?>" alt="Photo of <?= rh_h($resource->getName()) ?>" loading="lazy">
                         <?php endif; ?>
                         <div class="card-content">
-                            <h3><?= escapeHtml($resource->getName()) ?></h3>
+                            <h3><?= rh_h($resource->getName()) ?></h3>
 
-                            <p><?= escapeHtml($resource->getDescription()) ?></p>
+                            <p><?= rh_h($resource->getDescription()) ?></p>
 
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="demo-label">
-                                    <?= escapeHtml($resource->getCategoryName()) ?>
+                                    <?= rh_h($resource->getCategoryName()) ?>
                                 </span>
 
                                 <a

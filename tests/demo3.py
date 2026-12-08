@@ -337,6 +337,21 @@ def main():
         check("removing the photo clears it and deletes the file",
               sql("SELECT image_path IS NULL FROM cst8319.resources WHERE resource_id=1")=="1" and not (tmp/"public"/photo).exists())
 
+        sql("USE cst8319; INSERT INTO resources(category_id,name,location,status) VALUES " +
+            ",".join(f"(1,'Paged item {n:02d}','Lab','{'maintenance' if n == 12 else 'available'}')" for n in range(1,13)))
+        def names(html):
+            return re.findall(r"<h3 class=\"mt-2\">(Paged item \d+)</h3>", html)
+        first, second = (page(users[0],bases[0],f"/resources.php?q=Paged&page={n}") for n in (1,2))
+        check("catalogue search runs on the server and shows 9 per page",
+              len(names(first))==9 and len(names(second))==3 and not set(names(first)) & set(names(second))
+              and "Showing 10–12 of 12 resources" in second and 'href="?q=Paged&amp;page=1"' in second)
+        check("catalogue status filter keeps working with paging",
+              names(page(users[0],bases[0],"/resources.php?q=Paged&status=maintenance"))==["Paged item 12"])
+        check("every page has a skip link to the main content",
+              all('href="#main"' in html and 'id="main"' in html for html in
+                  (page(users[0],bases[0],p) for p in ("/","/resources.php",detail,"/my-reservations.php","/profile.php")))
+              and 'id="main"' in page(admin,bases[0],"/admin/admin-dashboard.php"))
+
 
 if __name__ == "__main__":
     main()

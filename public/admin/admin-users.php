@@ -56,8 +56,8 @@ $admins = count(array_filter($users, static fn($u) => $u->isAdmin()));
 <body class="admin-page">
 <div class="admin-layout">
 <?php $activeAdminPage = 'users'; require dirname(__DIR__) . '/includes/admin-sidebar.php'; ?>
-<main class="admin-main">
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-2"><div><p class="text-secondary mb-1">Administration / Manage Users</p><h1 class="h2 fw-bold mb-0">Manage Users</h1></div><button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#userModal" id="addUser"><i class="bi bi-person-plus me-2"></i>Add User</button></div>
+<main class="admin-main" id="main">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-2"><div><p class="text-secondary mb-1">Administration / Manage Users</p><h1 class="h2 fw-bold mb-0">Manage Users</h1></div><button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#userModal" id="addUser"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Add User</button></div>
 <p class="text-secondary mb-3">View and manage ResourceHub accounts.</p>
 <?php if ($success): ?><div class="alert alert-success" role="status"><?= rh_h($success) ?></div><?php endif; ?>
 <?php if ($error): ?><div class="alert alert-danger" role="alert"><?= rh_h($error) ?></div><?php endif; ?>
