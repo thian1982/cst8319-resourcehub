@@ -1,42 +1,13 @@
 <?php
-
-/**
- * ResourceHub Database Configuration Template
- *
- * COPY this file:
- * database.example.php
- *
- * TO:
- * database.local.php
- *
- * Then place the real database password in the local copy.
- *
- * Never commit database.local.php.
- */
+// Copy this file to config/database.local.php and change the values for your computer.
+// database.local.php is in .gitignore. Never commit it.
+// These are the XAMPP defaults (user root, no password).
 
 return [
-
-    /*
-     * Local development through the SSH tunnel.
-     *
-     * SSH tunnel  ;
-     *
-     * localhost:3307  ;
-     *
-     * DreamHost SSH  ;
-     *
-     * mysql.zanniat.info:3306
-     */
-
     'host' => '127.0.0.1',
-
-    'port' => 3307,
-
+    'port' => 3306,
     'database' => 'cst8319',
-
-    'username' => 'dh_cst8319',
-
-    'password' => 'YOUR_DATABASE_PASSWORD',
-
-    'charset' => 'utf8mb4'
+    'username' => 'root',
+    'password' => '',
+    'charset' => 'utf8mb4',
 ];

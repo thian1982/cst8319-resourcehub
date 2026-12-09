@@ -1,0 +1,91 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+body{margin:0;background:#fff;font-family:"Liberation Sans",Arial,sans-serif;color:#1f2933}
+#c{position:relative;width:2720px;height:1560px}
+h1{position:absolute;top:28px;left:0;width:100%;text-align:center;font-size:44px;font-weight:normal;margin:0}
+.sub{position:absolute;top:88px;left:0;width:100%;text-align:center;font-size:22px;color:#4a5568}
+.box{position:absolute;width:340px;border:2px solid #1f2933;background:#fff;font-size:19px;line-height:1.3}
+.box.new{border:4px solid #2f855a}
+.hd{text-align:center;padding:6px 6px 8px}
+.hd i{display:block;font-size:17px}
+.hd b{font-size:22px}
+.sec{border-top:1.5px solid #1f2933;padding:6px 10px}
+.note{font-style:italic;color:#4a5568;font-size:17px}
+.service .hd{background:#e2e5e9}.repo .hd{background:#fdf3d8}.model .hd{background:#dbe8fb}
+.row{position:absolute;left:30px;font-size:22px;font-weight:bold;color:#6b7b8c;writing-mode:vertical-rl;transform:rotate(180deg)}
+.lbl{position:absolute;font-size:18px;color:#2d3748;background:#fff;padding:0 3px;white-space:nowrap}
+.legend{position:absolute;border:2px solid #9aa5b1;padding:12px 16px;font-size:19px;line-height:1.9}
+.sw{display:inline-block;width:26px;height:20px;vertical-align:middle;margin-right:10px;border:1px solid #9aa5b1}
+svg{position:absolute;left:0;top:0}
+</style></head><body><div id="c">
+<h1>ResourceHub - UML Class Diagram (Part 4)</h1>
+<div class="sub">Pages call services, services use repositories, repositories run the SQL and return models</div>
+<svg id="s" width="2720" height="1560"></svg>
+<div id="boxes"></div>
+<div class="legend" style="left:180px;top:1215px">
+<b>Legend</b><br>
+<span class="sw" style="background:#e2e5e9"></span>Service (business rules)<br>
+<span class="sw" style="background:#fdf3d8"></span>Repository (all SQL)<br>
+<span class="sw" style="background:#dbe8fb"></span>Model (one per table)<br>
+<span class="sw" style="border:4px solid #2f855a;width:20px;height:14px"></span>Green border = new in Part 4<br>
+<svg width="60" height="20" style="position:relative;vertical-align:middle;margin-right:6px"><line x1="2" y1="10" x2="48" y2="10" stroke="#4a5568" stroke-width="2" stroke-dasharray="7 5"/><path d="M42 4 L54 10 L42 16" fill="none" stroke="#4a5568" stroke-width="2"/></svg>uses / returns<br>
+<svg width="60" height="20" style="position:relative;vertical-align:middle;margin-right:6px"><line x1="2" y1="10" x2="54" y2="10" stroke="#2d3748" stroke-width="2"/></svg>association
+</div>
+</div>
+<script>
+const X=[250,700,1150,1600,2050,2500];
+const boxes=[
+ ['AuthService','service','service',false,0,140,[],['+ login(email, password)','+ logout()','+ currentUser(): User','+ requireAdmin(): User'],''],
+ ['UserService','service','service',true,1,140,[],['+ createUser(...)','+ updateUser(...)','+ updateProfile(...)','+ changePassword(...)'],''],
+ ['ReservationService','service','service',false,2,140,[],['+ checkAvailability(...)','+ createReservation(...)','+ cancelForUser(id, userId)','+ cancelAsAdmin(id)'],'also uses ResourceRepository'],
+ ['ResourceService','service','service',true,3,140,[],['+ create(data, image)','+ update(id, data, image, removeImage)'],'also uses Category- and ReservationRepository'],
+ ['MaintenanceService','service','service',true,4,140,[],['+ startMaintenance(resourceId, adminId, note)','+ endMaintenance(noteId)'],'also uses Resource- and ReservationRepository'],
+ ['UserRepository','repo','repository',false,0.5,520,[],['+ findById(id, lock)','+ findAll()','+ create() / update()','+ updatePassword(id, hash)','+ countActiveAdmins()'],''],
+ ['ReservationRepository','repo','repository',false,2,520,[],['+ hasConflict(resourceId, start, end)','+ create(...)','+ findForUser(userId)','+ findPageForAdmin(..., limit, offset)','+ countUpcomingForResource(id)','+ now()'],''],
+ ['ResourceRepository','repo','repository',false,3,520,[],['+ findCataloguePage(..., limit, offset)','+ findStatus(id, lock)','+ create() / update()','+ setStatus(id, status)','+ updateImage(id, path)'],''],
+ ['MaintenanceRepository','repo','repository',true,4,520,[],['+ findPage(..., limit, offset)','+ create(resourceId, userId, note)','+ close(noteId)','+ countOpenForResource(id)'],''],
+ ['CategoryRepository','repo','repository',false,5,520,[],['+ findAllWithCounts()','+ create() / update()','+ deleteIfUnused(id)'],''],
+ ['User','model','',false,0.5,900,['- userId: int','- fullName: string','- email: string','- role: string','- accountStatus: string'],['+ isAdmin(): bool','+ isActive(): bool','+ checkPassword(p): bool'],''],
+ ['Reservation','model','',false,2,900,['- reservationId: int','- start: DateTime','- end: DateTime','- status: string'],['+ overlaps(start, end): bool','+ canBeCancelled(now): bool','+ displayStatus(now): string'],''],
+ ['Resource','model','',false,3,900,['- resourceId: int','- name: string','- location: string','- status: string','- imagePath: string «new»'],['+ isAvailable(): bool','+ getStatusLabel(): string'],''],
+ ['MaintenanceNote','model','',false,4,900,['- noteId: int','- note: string','- startedAt: DateTime','- endedAt: DateTime'],['+ isOpen(): bool'],''],
+ ['Category','model','',false,5,900,['- categoryId: int','- name: string','- description: string'],[],''],
+ ['BookingException','service','exception',false,2,1230,[],['+ getReason(): string'],'thrown by ReservationService'],
+ ['Pager','model','new',true,3,1230,['- page, perPage, total: int'],['+ limit(): int','+ offset(): int','+ pageCount(): int'],''],
+];
+const host=document.getElementById('boxes'), el={};
+for(const [n,k,st,isNew,col,y,attrs,meths,note] of boxes){
+  const d=document.createElement('div'); d.className='box '+k+(isNew?' new':'');
+  const cx=Number.isInteger(col)?X[col]:(X[Math.floor(col)]+X[Math.ceil(col)])/2;
+  d.style.left=(cx-170)+'px'; d.style.top=y+'px';
+  let h='<div class="hd">'+(st||isNew?'<i>'+(st&&st!=='new'?'«'+st+'»':'')+(isNew?' «new»':'')+'</i>':'')+'<b>'+n+'</b></div>';
+  if(attrs.length) h+='<div class="sec">'+attrs.join('<br>')+'</div>';
+  if(meths.length) h+='<div class="sec">'+meths.join('<br>')+'</div>';
+  if(note) h+='<div class="sec note">'+note+'</div>';
+  d.innerHTML=h; host.appendChild(d); el[n]=d;
+}
+const svg=document.getElementById('s'), NS='http://www.w3.org/2000/svg';
+const R=n=>{const r=el[n].getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom,cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2};};
+function path(d,dash,color){const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke',color);p.setAttribute('stroke-width','2.2');if(dash)p.setAttribute('stroke-dasharray','9 6');svg.appendChild(p);}
+function head(x,y){const p=document.createElementNS(NS,'path');p.setAttribute('d',`M${x-9} ${y-15} L${x} ${y} L${x+9} ${y-15}`);p.setAttribute('fill','none');p.setAttribute('stroke','#4a5568');p.setAttribute('stroke-width','2.2');svg.appendChild(p);}
+function down(a,b,ax,bx){const A=R(a),B=R(b);const x1=ax??A.cx,x2=bx??B.cx;const my=(A.b+B.t)/2;
+  path(x1===x2?`M${x1} ${A.b} L${x2} ${B.t}`:`M${x1} ${A.b} L${x1} ${my} L${x2} ${my} L${x2} ${B.t}`,true,'#4a5568');head(x2,B.t);}
+function label(t,x,y){const d=document.createElement('div');d.className='lbl';d.textContent=t;d.style.left=x+'px';d.style.top=y+'px';document.getElementById('c').appendChild(d);return d;}
+const U=R('UserRepository');
+down('AuthService','UserRepository',null,U.cx-60);
+down('UserService','UserRepository',null,U.cx+60);
+down('ReservationService','ReservationRepository');
+down('ResourceService','ResourceRepository');
+down('MaintenanceService','MaintenanceRepository');
+for(const [a,b] of [['UserRepository','User'],['ReservationRepository','Reservation'],['ResourceRepository','Resource'],['MaintenanceRepository','MaintenanceNote'],['CategoryRepository','Category']]) down(a,b);
+function assoc(a,b,t,m1,m2){const A=R(a),B=R(b);const y=Math.min(A.b,B.b)-60>Math.max(A.t,B.t)+40?Math.max(A.t,B.t)+70:(A.cy);
+  path(`M${A.r} ${y} L${B.l} ${y}`,false,'#2d3748');
+  const lb=label(t,0,y-32);lb.style.left=((A.r+B.l)/2-lb.offsetWidth/2)+'px';label(m1,A.r+4,y+4);const m=label(m2,0,y+4);m.style.left=(B.l-m.offsetWidth-4)+'px';}
+assoc('User','Reservation','makes','1','0..*');
+assoc('Reservation','Resource','booked in','0..*','1');
+assoc('Resource','MaintenanceNote','has','1','0..*');
+const Rs=R('Resource'),Ca=R('Category'),yb=Math.max(Rs.b,R('MaintenanceNote').b,Ca.b)+45;
+path(`M${Rs.cx+60} ${Rs.b} L${Rs.cx+60} ${yb} L${Ca.cx} ${yb} L${Ca.cx} ${Ca.b}`,false,'#2d3748');
+label('groups',(Rs.cx+Ca.cx)/2-25,yb+6);label('0..*',Rs.cx+66,Rs.b+4);label('1',Ca.cx+8,Ca.b+4);
+</script></body></html>

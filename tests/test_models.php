@@ -73,5 +73,34 @@ $closed = new MaintenanceNote(2, 2, 'Fan', at('08:00'), at('09:00'));
 check('note without end date is open', $open->isOpen());
 check('note with end date is closed', !$closed->isOpen());
 
+// --- Fields added for the admin pages in Part 4 ---
+$withPhoto = Resource::fromRow(['resource_id' => 3, 'name' => 'Camera', 'category_id' => 4, 'image_path' => 'uploads/resources/a.png']);
+check('resource keeps its photo path', $withPhoto->getImagePath() === 'uploads/resources/a.png');
+check('empty photo path becomes null', $projector->getImagePath() === null);
+check('resource keeps its category id', $withPhoto->getCategoryId() === 4);
+$joined = User::fromRow(['user_id' => 7, 'role' => 'user', 'account_status' => 'inactive', 'created_at' => '2026-11-02 09:15:00']);
+check('user join date is read', $joined->getCreatedAt()?->format('Y-m-d') === '2026-11-02');
+check('user account status getter', $joined->getAccountStatus() === 'inactive');
+check('category resource count', Category::fromRow(['category_id' => 1, 'name' => 'Audio', 'resource_count' => '3'])->getResourceCount() === 3);
+$adminBooking = Reservation::fromRow(['reservation_id' => 9, 'resource_id' => 1, 'start_datetime' => '2026-12-01 10:00',
+                                      'end_datetime' => '2026-12-01 11:00', 'status' => 'active', 'user_name' => 'Sam']);
+check('reservation keeps the user name for the admin list', $adminBooking->getUserName() === 'Sam');
+$reported = MaintenanceNote::fromRow(['maintenance_note_id' => 4, 'resource_id' => 2, 'note' => 'Fan', 'started_at' => '2026-12-01 08:00',
+                                      'ended_at' => null, 'resource_name' => 'Mini projector', 'reported_by' => 'Demo Admin']);
+check('maintenance note has resource name and reporter', $reported->getResourceName() === 'Mini projector' && $reported->getReportedBy() === 'Demo Admin');
+
+// --- Pager ---
+$pager = new Pager(2, 20, 45);
+check('page 2 skips the first 20 rows', $pager->offset() === 20 && $pager->limit() === 20);
+check('45 rows make 3 pages', $pager->pageCount() === 3);
+check('page 2 shows rows 21 to 40', $pager->firstItem() === 21 && $pager->lastItem() === 40);
+check('last page shows the leftover rows', (new Pager(3, 20, 45))->lastItem() === 45);
+check('page past the end goes to the last page', (new Pager(9, 20, 45))->getPage() === 3);
+check('page 1 has no previous link', !(new Pager(1, 20, 45))->hasPrevious() && (new Pager(1, 20, 45))->hasNext());
+check('empty list still has one page', (new Pager(1, 20, 0))->pageCount() === 1 && (new Pager(1, 20, 0))->firstItem() === 0);
+check('bad page numbers fall back to page 1', Pager::fromQuery('abc', 20, 45)->getPage() === 1
+      && Pager::fromQuery('-3', 20, 45)->getPage() === 1 && Pager::fromQuery(['2'], 20, 45)->getPage() === 1);
+check('page number from the URL is used', Pager::fromQuery('2', 9, 12)->offset() === 9);
+
 echo "\n$passed passed, $failed failed\n";
 exit($failed === 0 ? 0 : 1);

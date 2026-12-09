@@ -1,6 +1,6 @@
 """Database acceptance checks; call only inside the verified disposable server."""
 def check_fixture_install(root, sql, check):
-    db = "demo3_seed_check"
+    db = "seed_check"
     sql(f"CREATE DATABASE {db}")
     for name in ("schema.sql", "demo-fixtures.sql"):
         script = (root / "database" / name).read_text(encoding="utf-8-sig")

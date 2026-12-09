@@ -1,4 +1,4 @@
-"""Exercise the real PHP booking endpoints with disposable Windows XAMPP services."""
+"""Runs the real PHP pages against a temporary MariaDB from XAMPP and checks the database after each step."""
 import concurrent.futures
 import contextlib
 import datetime as dt
@@ -93,7 +93,7 @@ def check(label, condition):
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="rh-demo3-") as folder, contextlib.ExitStack() as cleanup:
+    with tempfile.TemporaryDirectory(prefix="rh-tests-") as folder, contextlib.ExitStack() as cleanup:
         tmp = Path(folder)
         data = tmp / "mysql"
         dbport = port()
