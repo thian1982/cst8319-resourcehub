@@ -1,0 +1,100 @@
+// ResourceHub class diagram (Part 4). Render: dot -Tpng class-diagram.dot -o class-diagram.png
+digraph ResourceHub {
+  graph [rankdir=TB, fontname="Liberation Sans", fontsize=20, nodesep=0.35, ranksep=0.7, dpi=150,
+         label="ResourceHub - UML Class Diagram (Part 4)\nServices use repositories, repositories run the SQL and return models. «new» = added in Part 4", labelloc=t];
+  node [shape=plain, fontname="Liberation Sans", fontsize=10];
+  edge [fontname="Liberation Sans", fontsize=9, color="#4a5568"];
+
+  subgraph cluster_services { label="Services (business rules)"; style=rounded; color="#9aa5b1"; fontsize=12;
+    AuthService [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#e2e5e9"><i>«service»</i><br/><b>AuthService</b></td></tr>
+      <tr><td align="left">+ login(email, password): User<br align="left"/>+ logout(): void<br align="left"/>+ currentUser(): User<br align="left"/>+ requireAdmin(): User<br align="left"/></td></tr></table>>];
+    ReservationService [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#e2e5e9"><i>«service»</i><br/><b>ReservationService</b></td></tr>
+      <tr><td align="left">+ checkAvailability(resourceId, start, end): string<br align="left"/>+ hasConflict(resourceId, start, end): bool<br align="left"/>+ createReservation(userId, resourceId, start, end): int<br align="left"/>+ cancelForUser(id, userId): bool<br align="left"/>+ cancelAsAdmin(id): bool<br align="left"/></td></tr></table>>];
+    MaintenanceService [label=<<table border="2" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white" color="#2f855a">
+      <tr><td bgcolor="#e2e5e9"><i>«service» «new»</i><br/><b>MaintenanceService</b></td></tr>
+      <tr><td align="left">+ startMaintenance(resourceId, adminId, note): int<br align="left"/>+ endMaintenance(noteId): void<br align="left"/></td></tr></table>>];
+    UserService [label=<<table border="2" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white" color="#2f855a">
+      <tr><td bgcolor="#e2e5e9"><i>«service» «new»</i><br/><b>UserService</b></td></tr>
+      <tr><td align="left">+ createUser(name, email, password, role, status): int<br align="left"/>+ updateUser(adminId, userId, ...): void<br align="left"/>+ updateProfile(userId, name, email): void<br align="left"/>+ changePassword(userId, current, new, confirm): void<br align="left"/></td></tr></table>>];
+    ResourceService [label=<<table border="2" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white" color="#2f855a">
+      <tr><td bgcolor="#e2e5e9"><i>«service» «new»</i><br/><b>ResourceService</b></td></tr>
+      <tr><td align="left">+ create(data, image): int<br align="left"/>+ update(id, data, image, removeImage): void<br align="left"/></td></tr></table>>];
+    BookingException [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#e2e5e9"><i>«exception»</i><br/><b>BookingException</b></td></tr>
+      <tr><td align="left">+ getReason(): string<br align="left"/></td></tr></table>>];
+  }
+
+  subgraph cluster_repos { label="Repositories (all SQL)"; style=rounded; color="#9aa5b1"; fontsize=12;
+    UserRepository [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#fdf3d8"><b>UserRepository</b></td></tr>
+      <tr><td align="left">+ findById(id, lock): User<br align="left"/>+ findAll(): User[]<br align="left"/>+ create(...) / update(...): int / void<br align="left"/>+ updatePassword(id, hash): void<br align="left"/>+ countActiveAdmins(): int<br align="left"/>+ emailInUse(email, exceptId): bool<br align="left"/></td></tr></table>>];
+    CategoryRepository [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#fdf3d8"><b>CategoryRepository</b></td></tr>
+      <tr><td align="left">+ findAllWithCounts(): Category[]<br align="left"/>+ create(name, description): int<br align="left"/>+ update(id, name, description): void<br align="left"/>+ deleteIfUnused(id): bool<br align="left"/></td></tr></table>>];
+    ResourceRepository [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#fdf3d8"><b>ResourceRepository</b></td></tr>
+      <tr><td align="left">+ findCataloguePage(search, category, status, limit, offset): Resource[]<br align="left"/>+ countCatalogue(...): int<br align="left"/>+ findStatus(id, lock): string<br align="left"/>+ create(...) / update(...) / setStatus(...)<br align="left"/>+ updateImage(id, path): void<br align="left"/></td></tr></table>>];
+    ReservationRepository [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#fdf3d8"><b>ReservationRepository</b></td></tr>
+      <tr><td align="left">+ hasConflict(resourceId, start, end): bool<br align="left"/>+ create(...): int<br align="left"/>+ findForUser(userId): Reservation[]<br align="left"/>+ findPageForAdmin(search, status, limit, offset): Reservation[]<br align="left"/>+ countUpcomingForResource(id): int<br align="left"/>+ now(): DateTime<br align="left"/></td></tr></table>>];
+    MaintenanceRepository [label=<<table border="2" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white" color="#2f855a">
+      <tr><td bgcolor="#fdf3d8"><i>«new»</i><br/><b>MaintenanceRepository</b></td></tr>
+      <tr><td align="left">+ findPage(search, status, limit, offset): MaintenanceNote[]<br align="left"/>+ create(resourceId, userId, note): int<br align="left"/>+ close(noteId): bool<br align="left"/>+ countOpenForResource(id): int<br align="left"/></td></tr></table>>];
+  }
+
+  subgraph models {
+    User [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#dbe8fb"><b>User</b></td></tr>
+      <tr><td align="left">- userId: int<br align="left"/>- fullName: string<br align="left"/>- email: string<br align="left"/>- role: string [user, admin]<br align="left"/>- accountStatus: string<br align="left"/>- createdAt: DateTime<br align="left"/></td></tr>
+      <tr><td align="left">+ isAdmin(): bool<br align="left"/>+ isActive(): bool<br align="left"/>+ checkPassword(p): bool<br align="left"/></td></tr></table>>];
+    Category [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#dbe8fb"><b>Category</b></td></tr>
+      <tr><td align="left">- categoryId: int<br align="left"/>- name: string<br align="left"/>- description: string<br align="left"/>- resourceCount: int<br align="left"/></td></tr></table>>];
+    Resource [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#dbe8fb"><b>Resource</b></td></tr>
+      <tr><td align="left">- resourceId: int<br align="left"/>- name: string<br align="left"/>- location: string<br align="left"/>- status: string<br align="left"/>- imagePath: string «new»<br align="left"/></td></tr>
+      <tr><td align="left">+ isAvailable(): bool<br align="left"/>+ getStatusLabel(): string<br align="left"/></td></tr></table>>];
+    Reservation [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#dbe8fb"><b>Reservation</b></td></tr>
+      <tr><td align="left">- reservationId: int<br align="left"/>- start: DateTime<br align="left"/>- end: DateTime<br align="left"/>- status: string<br align="left"/>- userName, resourceName<br align="left"/></td></tr>
+      <tr><td align="left">+ overlaps(start, end): bool<br align="left"/>+ canBeCancelled(now): bool<br align="left"/>+ displayStatus(now): string<br align="left"/></td></tr></table>>];
+    MaintenanceNote [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white">
+      <tr><td bgcolor="#dbe8fb"><b>MaintenanceNote</b></td></tr>
+      <tr><td align="left">- maintenanceNoteId: int<br align="left"/>- note: string<br align="left"/>- startedAt: DateTime<br align="left"/>- endedAt: DateTime<br align="left"/>- resourceName, reportedBy<br align="left"/></td></tr>
+      <tr><td align="left">+ isOpen(): bool<br align="left"/></td></tr></table>>];
+    Pager [label=<<table border="2" cellborder="0" cellspacing="0" cellpadding="3" bgcolor="white" color="#2f855a">
+      <tr><td bgcolor="#dbe8fb"><i>«new»</i><br/><b>Pager</b></td></tr>
+      <tr><td align="left">- page, perPage, total: int<br align="left"/></td></tr>
+      <tr><td align="left">+ limit(): int<br align="left"/>+ offset(): int<br align="left"/>+ pageCount(): int<br align="left"/></td></tr></table>>];
+  }
+
+  edge [style=dashed, arrowhead=open, label="uses"];
+  AuthService -> UserRepository;
+  ReservationService -> ReservationRepository;
+  ReservationService -> ResourceRepository [label=""];
+  ReservationService -> BookingException [label="throws", constraint=false];
+  MaintenanceService -> MaintenanceRepository;
+  MaintenanceService -> ResourceRepository [label=""];
+  MaintenanceService -> ReservationRepository [label=""];
+  UserService -> UserRepository [label=""];
+  ResourceService -> ResourceRepository [label=""];
+  ResourceService -> CategoryRepository;
+
+  edge [label="returns", style=dashed, arrowhead=open, color="#a0aec0", fontcolor="#718096"];
+  UserRepository -> User;
+  CategoryRepository -> Category;
+  ResourceRepository -> Resource;
+  ReservationRepository -> Reservation;
+  MaintenanceRepository -> MaintenanceNote;
+
+  edge [style=solid, arrowhead=none, color="#2d3748", fontcolor="#2d3748"];
+  Resource -> Category [xlabel="grouped by", taillabel="0..*", headlabel="1"];
+  Resource -> Reservation [label="booked in", taillabel="1", headlabel="0..*", constraint=false];
+  User -> Reservation [label="makes", taillabel="1", headlabel="0..*", constraint=false];
+  Resource -> MaintenanceNote [label="has", taillabel="1", headlabel="0..*", constraint=false];
+  { rank=same; Pager; User; Reservation; Resource; MaintenanceNote; }
+  edge [style=invis, label=""];
+  Pager -> User -> Reservation -> Resource -> MaintenanceNote;
+}
