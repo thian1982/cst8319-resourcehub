@@ -34,7 +34,7 @@ config/          database.php (the PDO connection) and database.example.php (cop
 database/        schema.sql (tables), demo-fixtures.sql (demo data), query.sql (useful queries),
                  explain-check.sql (index check), migrations/ (changes for an existing database),
                  data.sql (older sample data from Demo 2)
-docs/diagrams/   class diagram and request flow (PNG + Graphviz source)
+docs/diagrams/   class diagram and request flow (PNG + HTML source)
 public/          the website. Point the web server here.
   includes/      session + CSRF helpers (auth.php), navbar, footer, admin sidebar, page links
   admin/         admin pages and the admin access check (_auth.php)

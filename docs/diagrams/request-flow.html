@@ -1,0 +1,86 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+body{margin:0;background:#fff;font-family:"Liberation Sans",Arial,sans-serif;color:#1f2933}
+#c{position:relative;width:2400px;height:1500px}
+h1{position:absolute;top:26px;left:0;width:100%;text-align:center;font-size:44px;font-weight:normal;margin:0}
+.sub{position:absolute;top:86px;left:0;width:100%;text-align:center;font-size:22px;color:#4a5568}
+.band{position:absolute;left:40px;width:2320px;border-radius:14px;background:#f4f6f9;border:1.5px solid #d9e4ef}
+.band .t{position:absolute;left:24px;top:14px;font-size:21px;font-weight:bold;color:#4f6d8f}
+.band .f{position:absolute;left:24px;top:42px;font-size:17px;color:#6b7b8c;font-family:"Liberation Mono",monospace}
+.n{position:absolute;border:2px solid #4a6fa5;border-radius:12px;background:#eef3fb;text-align:center;font-size:19px;line-height:1.35;padding:12px 10px;box-sizing:border-box}
+.n b{font-size:21px;display:block;margin-bottom:4px}
+.n.new{border:4px solid #2f855a}
+.n.data{background:#fdf3d8;border-color:#b7791f}
+.n.white{background:#fff}
+.lbl{position:absolute;font-size:18px;color:#2d3748;background:#fff;padding:1px 6px;border-radius:4px;white-space:nowrap}
+svg{position:absolute;left:0;top:0;z-index:1}
+.band{z-index:0}.n{z-index:2}.lbl{z-index:3}
+</style></head><body><div id="c">
+<h1>ResourceHub - Request Flow (Part 4)</h1>
+<div class="sub">Every page goes through services and repositories. No page runs SQL itself.</div>
+<svg id="s" width="2400" height="1500"></svg>
+
+<div class="band" style="top:300px;height:250px"><div class="t">Presentation</div><div class="f">public/</div></div>
+<div class="band" style="top:610px;height:220px"><div class="t">Business rules</div><div class="f">src/Services/</div></div>
+<div class="band" style="top:890px;height:220px"><div class="t">Data access</div><div class="f">src/Repositories/</div></div>
+<div class="band" style="top:1170px;height:220px"><div class="t">Database</div><div class="f">config/ + MySQL</div></div>
+
+<div class="n white" id="browser" style="left:900px;top:140px;width:600px;height:110px"><b>Web browser</b>User or administrator (Bootstrap 5, HTML, CSS, JS)</div>
+
+<div class="n" id="userpages" style="left:330px;top:340px;width:560px;height:170px"><b>User pages</b>index, resources (paged), resource-details,<br>my-reservations, profile, login, logout</div>
+<div class="n" id="adminpages" style="left:960px;top:340px;width:560px;height:170px"><b>Admin pages</b>dashboard, users, categories, resources,<br>reservations (paged), maintenance (paged)</div>
+<div class="n white" id="includes" style="left:1600px;top:340px;width:700px;height:170px"><b>includes/</b>auth.php (session, CSRF, rh_h) · _auth.php (403 check)<br>navbar, sidebar, footer, pagination.php</div>
+
+<div class="n" id="auth" style="left:330px;top:660px;width:330px;height:120px"><b>AuthService</b>login, currentUser</div>
+<div class="n" id="resv" style="left:690px;top:660px;width:350px;height:120px"><b>ReservationService</b>row lock + conflict check</div>
+<div class="n new" id="users" style="left:1070px;top:660px;width:330px;height:120px"><b>UserService</b>account rules, passwords</div>
+<div class="n new" id="ress" style="left:1430px;top:660px;width:330px;height:120px"><b>ResourceService</b>status rules, photos</div>
+<div class="n new" id="maint" style="left:1790px;top:660px;width:330px;height:120px"><b>MaintenanceService</b>start / end repairs</div>
+
+<div class="n" id="repos" style="left:330px;top:940px;width:1250px;height:120px"><b>User, Category, Resource, Reservation and Maintenance repositories</b>prepared statements, paging with LIMIT / OFFSET</div>
+<div class="n white" id="models" style="left:1700px;top:940px;width:600px;height:120px"><b>src/Models/</b>User, Category, Resource, Reservation, MaintenanceNote, Pager</div>
+
+<div class="n data" id="pdo" style="left:330px;top:1220px;width:520px;height:120px"><b>PDO connection</b>config/database.php + database.local.php</div>
+<div class="n data" id="db" style="left:1000px;top:1200px;width:520px;height:160px;border-radius:50% / 22%"><b>MySQL / MariaDB</b>cst8319: 5 tables + indexes<br>DreamHost (live), XAMPP (local)</div>
+<div class="n data" id="uploads" style="left:1700px;top:1220px;width:600px;height:120px"><b>public/uploads/resources/</b>resource photos (random file names)</div>
+</div>
+<script>
+const svg=document.getElementById('s'),NS='http://www.w3.org/2000/svg',C=document.getElementById('c');
+const R=n=>{const r=document.getElementById(n).getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2}};
+function line(d,dash){const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke','#4a5568');p.setAttribute('stroke-width','2.5');if(dash)p.setAttribute('stroke-dasharray','10 7');svg.appendChild(p);}
+function head(x,y,dir){const s=12;const d={down:`M${x-s} ${y-18} L${x} ${y} L${x+s} ${y-18}`,right:`M${x-18} ${y-s} L${x} ${y} L${x-18} ${y+s}`,left:`M${x+18} ${y-s} L${x} ${y} L${x+18} ${y+s}`}[dir];
+  const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke','#4a5568');p.setAttribute('stroke-width','2.5');svg.appendChild(p);}
+function label(t,x,y){const d=document.createElement('div');d.className='lbl';d.textContent=t;C.appendChild(d);d.style.left=(x-d.offsetWidth/2)+'px';d.style.top=(y-d.offsetHeight/2)+'px';}
+function down(a,b,ax,bx,dash){const A=R(a),B=R(b);ax=ax??A.cx;bx=bx??B.cx;const my=(A.b+B.t)/2;
+  line(ax===bx?`M${ax} ${A.b} L${bx} ${B.t}`:`M${ax} ${A.b} L${ax} ${my} L${bx} ${my} L${bx} ${B.t}`,dash);head(bx,B.t,'down');}
+const B=R('browser'),U=R('userpages'),A=R('adminpages');
+down('browser','userpages',B.cx-150,U.cx); down('browser','adminpages',B.cx+150,A.cx);
+label('HTTPS GET / POST',B.cx,(B.b+U.t)/2);
+// pages -> services (one bus)
+const svcY=R('auth').t, bus=(U.b+svcY)/2+8;
+line(`M${U.cx} ${U.b} L${U.cx} ${bus}`);line(`M${A.cx} ${A.b} L${A.cx} ${bus}`);
+line(`M${R('auth').cx} ${bus} L${R('maint').cx} ${bus}`);
+for(const n of ['auth','resv','users','ress','maint']){const N=R(n);line(`M${N.cx} ${bus} L${N.cx} ${N.t}`);head(N.cx,N.t,'down');}
+label('pages call services',(R('users').r+R('ress').l)/2+110,bus-20);
+// includes side link
+const I=R('includes');line(`M${A.r} ${A.cy} L${I.l} ${I.cy}`,true);label('uses',(A.r+I.l)/2,A.cy-22);
+// services -> repos
+const P=R('repos'),bus2=(R('auth').b+P.t)/2+8;
+for(const n of ['auth','resv','users','ress','maint']){const N=R(n);line(`M${N.cx} ${N.b} L${N.cx} ${bus2}`);}
+line(`M${R('auth').cx} ${bus2} L${R('maint').cx} ${bus2}`);
+line(`M${P.cx} ${bus2} L${P.cx} ${P.t}`);head(P.cx,P.t,'down');
+label('services use repositories',(R('users').r+R('ress').l)/2+110,bus2-20);
+// pages -> repos simple reads (left side)
+const xl=U.l-60;line(`M${U.l} ${U.cy} L${xl} ${U.cy} L${xl} ${P.cy} L${P.l} ${P.cy}`,true);head(P.l,P.cy,'right');
+label('simple reads',xl,(U.cy+P.cy)/2);
+// repos -> models
+const M=R('models');line(`M${P.r} ${P.cy} L${M.l} ${M.cy}`,true);head(M.l,M.cy,'right');label('returns',(P.r+M.l)/2,P.cy-24);
+// repos -> pdo -> db
+const D=R('pdo'),DB=R('db');down('repos','pdo',D.cx,D.cx);
+line(`M${D.r} ${D.cy} L${DB.l} ${D.cy}`);head(DB.l,D.cy,'right');label('SQL',(D.r+DB.l)/2,D.cy-24);
+// resource service -> uploads
+const S=R('ress'),UP=R('uploads'),xr=2340;
+line(`M${S.r-50} ${S.b} L${S.r-50} ${bus2+40} L${xr} ${bus2+40} L${xr} ${UP.cy} L${UP.r} ${UP.cy}`,true);head(UP.r,UP.cy,'left');
+label('saves photos',xr-90,(bus2+40+UP.cy)/2);
+</script></body></html>
